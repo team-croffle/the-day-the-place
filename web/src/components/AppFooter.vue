@@ -14,7 +14,7 @@ const explore = [
 
 <template>
   <footer class="border-line bg-paper text-muted border-t text-sm">
-    <div class="mx-auto grid max-w-6xl gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mx-auto grid max-w-7xl gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-4">
       <div>
         <p class="text-ink font-semibold">{{ t('app.title') }}</p>
         <p class="mt-3 max-w-xs leading-relaxed">{{ t('footer.blurb') }}</p>

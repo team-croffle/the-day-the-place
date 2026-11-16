@@ -35,7 +35,7 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' {
 
 <template>
   <header class="bg-ink text-paper sticky top-0 z-40">
-    <div class="mx-auto flex h-16 max-w-6xl items-center gap-8 px-6">
+    <div class="mx-auto flex h-16 max-w-7xl items-center gap-8 px-6">
       <RouterLink to="/" class="text-paper flex shrink-0 items-center gap-2">
         <span class="text-gold" aria-hidden="true">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">

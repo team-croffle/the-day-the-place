@@ -62,7 +62,7 @@ const upcomingTotal = computed(
 <template>
   <div>
     <section class="bg-ink text-paper">
-      <div class="mx-auto max-w-6xl px-6 pt-8 pb-16">
+      <div class="mx-auto max-w-7xl px-6 pt-8 pb-16">
         <p class="text-paper/60 text-xs">
           <RouterLink to="/" class="hover:text-paper">{{ t('places.home') }}</RouterLink>
           <span aria-hidden="true"> / </span>
@@ -78,7 +78,7 @@ const upcomingTotal = computed(
       </div>
     </section>
 
-    <div class="mx-auto max-w-6xl px-6 pb-16">
+    <div class="mx-auto max-w-7xl px-6 pb-16">
       <div class="border-line bg-paper -mt-8 rounded-sm border p-4 shadow-sm">
         <label class="sr-only" for="exhibition-search">{{ t('home.search') }}</label>
         <input

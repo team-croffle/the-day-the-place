@@ -140,7 +140,7 @@ const eras = [
         <BrandMark class="rounded-md" />
       </div>
       <div v-if="featured?.imageUrl" class="pointer-events-none absolute inset-0">
-        <div class="relative mx-auto h-full max-w-6xl">
+        <div class="relative mx-auto h-full max-w-7xl">
           <img
             :src="featured.imageUrl"
             alt=""
@@ -158,7 +158,7 @@ const eras = [
         aria-hidden="true"
       />
       <div
-        class="relative mx-auto flex max-w-6xl flex-col justify-end px-6 pt-16 pb-24"
+        class="relative mx-auto flex max-w-7xl flex-col justify-end px-6 pt-16 pb-24"
         :class="expanded ? 'min-h-[28rem]' : 'h-full'"
       >
         <p class="text-gold text-xs tracking-widest uppercase">
@@ -231,7 +231,7 @@ const eras = [
 
     <HomeSearch />
 
-    <section class="mx-auto max-w-6xl px-6 pb-16">
+    <section class="mx-auto max-w-7xl px-6 pb-16">
       <div class="mb-6 flex items-end justify-between">
         <div>
           <p class="text-muted text-xs tracking-widest uppercase">
@@ -266,7 +266,7 @@ const eras = [
     </section>
 
     <section class="bg-ink text-paper py-16">
-      <div class="mx-auto max-w-6xl px-6">
+      <div class="mx-auto max-w-7xl px-6">
         <div class="mb-6 flex items-end justify-between">
           <div>
             <p class="text-gold text-xs tracking-widest uppercase">{{ t('home.sitesEyebrow') }}</p>
@@ -294,7 +294,7 @@ const eras = [
       </div>
     </section>
 
-    <section id="eras" class="mx-auto max-w-6xl scroll-mt-20 px-6 py-16">
+    <section id="eras" class="mx-auto max-w-7xl scroll-mt-20 px-6 py-16">
       <p class="text-muted text-xs tracking-widest uppercase">{{ t('home.erasEyebrow') }}</p>
       <h2 class="mt-1 text-2xl font-semibold">{{ t('home.erasTitle') }}</h2>
       <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
