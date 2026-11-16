@@ -172,12 +172,12 @@ async function removeMember(user: User): Promise<void> {
 <template>
   <p
     v-if="session.isPending || (isAdmin && loading && !members)"
-    class="text-muted mx-auto max-w-6xl px-6 py-16 text-sm"
+    class="text-muted mx-auto max-w-7xl px-6 py-16 text-sm"
   >
     {{ t('admin.loading') }}
   </p>
 
-  <section v-else-if="isAdmin" class="mx-auto max-w-6xl px-6 py-12">
+  <section v-else-if="isAdmin" class="mx-auto max-w-7xl px-6 py-12">
     <p class="text-muted text-xs">
       <RouterLink to="/" class="hover:text-ink">{{ t('admin.home') }}</RouterLink>
       <span aria-hidden="true"> › </span>

@@ -57,12 +57,12 @@ watch(
     <div v-if="pending" aria-busy="true">
       <p class="sr-only">{{ t('exhibitions.loading') }}</p>
       <Skeleton class="h-72" />
-      <div class="mx-auto max-w-6xl space-y-3 px-6 py-10">
+      <div class="mx-auto max-w-7xl space-y-3 px-6 py-10">
         <Skeleton class="h-4 w-2/3" />
         <Skeleton class="h-4 w-1/2" />
       </div>
     </div>
-    <div v-else-if="error" class="mx-auto max-w-6xl px-6 py-16">
+    <div v-else-if="error" class="mx-auto max-w-7xl px-6 py-16">
       <p role="alert">{{ error }}</p>
       <RouterLink to="/exhibitions" class="text-gold mt-4 inline-block text-sm">
         {{ t('places.backToList') }}
@@ -81,7 +81,7 @@ watch(
           <BrandMark />
         </div>
         <div class="from-ink absolute inset-0 bg-linear-to-t to-transparent" />
-        <div class="relative mx-auto flex min-h-72 max-w-6xl flex-col justify-end px-6 py-8">
+        <div class="relative mx-auto flex min-h-72 max-w-7xl flex-col justify-end px-6 py-8">
           <p class="text-paper/70 text-xs">
             <RouterLink to="/" class="hover:text-paper">{{ t('places.home') }}</RouterLink>
             <span aria-hidden="true"> / </span>
@@ -100,7 +100,7 @@ watch(
           </p>
         </div>
       </section>
-      <div class="mx-auto max-w-6xl px-6 py-10">
+      <div class="mx-auto max-w-7xl px-6 py-10">
         <p class="max-w-2xl text-sm leading-6">{{ exhibition.summary }}</p>
         <a
           v-if="exhibition.sourceUrl"
