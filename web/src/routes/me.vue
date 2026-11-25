@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { API_ROUTES, type FavoriteItem } from '@nest-vue/shared';
+import { API_ROUTES, MAP_REGION_CHIPS, type FavoriteItem } from '@nest-vue/shared';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRouter } from 'vue-router';
@@ -10,17 +10,26 @@ import { authClient } from '@/lib/authClient';
 import { placeDetailPath } from '@/lib/placePath';
 
 const VISIT_COUNT = 0;
+const REVIEW_COUNT = 0;
+const PLAN_COUNT = 0;
 
 const { t, locale } = useI18n();
 const router = useRouter();
 const session = authClient.useSession();
 
-const tab = ref<'visits' | 'favorites'>('visits');
+const tab = ref<'plans' | 'visits' | 'favorites' | 'alerts'>('plans');
+const regions = MAP_REGION_CHIPS.filter((chip) => chip.code !== 'all');
 const favorites = ref<FavoriteItem[]>([]);
 const favoriteCount = computed(() => favorites.value.length);
+const tabs = computed(() => [
+  { id: 'plans' as const, label: 'me.tabPlans', count: PLAN_COUNT },
+  { id: 'visits' as const, label: 'me.tabVisits', count: VISIT_COUNT },
+  { id: 'favorites' as const, label: 'me.tabFavorites', count: favoriteCount.value },
+  { id: 'alerts' as const, label: 'me.tabAlerts', count: 0 },
+]);
 
 const user = computed(() => session.value.data?.user ?? null);
-const initials = computed(() => user.value?.name.slice(0, 2) ?? '');
+const initials = computed(() => user.value?.name.slice(0, 1) ?? '');
 const joined = computed(() => {
   const createdAt = user.value?.createdAt;
   if (!createdAt) return '';
@@ -109,14 +118,31 @@ async function logout(): Promise<void> {
     </section>
 
     <div class="mx-auto -mt-10 max-w-7xl px-6 pb-16">
-      <section class="grid gap-px overflow-hidden rounded-lg bg-white shadow-sm sm:grid-cols-2">
+      <section
+        class="grid gap-px overflow-hidden rounded-lg bg-white shadow-sm sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1.4fr)_repeat(4,1fr)]"
+      >
         <div class="px-6 py-5">
+          <p class="text-muted text-xs">{{ t('me.exploreRate') }}</p>
+          <p class="mt-2 text-3xl font-semibold">0<span class="text-xl font-medium">%</span></p>
+          <p class="text-muted mt-2 text-xs">{{ t('me.exploreDetail') }}</p>
+        </div>
+        <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
           <p class="text-muted text-xs">{{ t('me.visited') }}</p>
           <p class="mt-2 text-3xl font-semibold">
             {{ t('me.placeCount', { count: VISIT_COUNT }) }}
           </p>
         </div>
-        <div class="px-6 py-5 sm:border-l sm:border-[#eee6da]">
+        <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
+          <p class="text-muted text-xs">{{ t('me.reviews') }}</p>
+          <p class="mt-2 text-3xl font-semibold">
+            {{ t('me.itemCount', { count: REVIEW_COUNT }) }}
+          </p>
+        </div>
+        <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
+          <p class="text-muted text-xs">{{ t('me.plansMade') }}</p>
+          <p class="mt-2 text-3xl font-semibold">{{ t('me.itemCount', { count: PLAN_COUNT }) }}</p>
+        </div>
+        <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
           <p class="text-muted text-xs">{{ t('me.favorites') }}</p>
           <p class="mt-2 text-3xl font-semibold">
             {{ t('me.placeCount', { count: favoriteCount }) }}
@@ -124,67 +150,96 @@ async function logout(): Promise<void> {
         </div>
       </section>
 
-      <div class="mt-8 flex gap-6 border-b border-[#e6dfd2] text-sm" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          class="-mb-px border-b-2 px-0.5 pb-2"
-          :class="tab === 'visits' ? 'border-ink font-medium' : 'text-muted border-transparent'"
-          :aria-selected="tab === 'visits'"
-          @click="tab = 'visits'"
-        >
-          {{ t('me.tabVisits') }}
-          <span
-            class="ml-1.5 inline-block min-w-4 px-1 text-center text-[10px] leading-4"
-            :class="tab === 'visits' ? 'bg-ink text-paper' : 'text-muted bg-[#ece7df]'"
-          >
-            {{ VISIT_COUNT }}
-          </span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          class="-mb-px border-b-2 px-0.5 pb-2"
-          :class="tab === 'favorites' ? 'border-ink font-medium' : 'text-muted border-transparent'"
-          :aria-selected="tab === 'favorites'"
-          @click="tab = 'favorites'"
-        >
-          {{ t('me.tabFavorites') }}
-          <span
-            class="ml-1.5 inline-block min-w-4 px-1 text-center text-[10px] leading-4"
-            :class="tab === 'favorites' ? 'bg-ink text-paper' : 'text-muted bg-[#ece7df]'"
-          >
-            {{ favoriteCount }}
-          </span>
-        </button>
-      </div>
+      <div class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div>
+          <div class="flex flex-wrap gap-6 border-b border-[#e6dfd2] text-sm" role="tablist">
+            <button
+              v-for="item in tabs"
+              :key="item.id"
+              type="button"
+              role="tab"
+              class="-mb-px border-b-2 px-0.5 pb-2"
+              :class="tab === item.id ? 'border-ink font-medium' : 'text-muted border-transparent'"
+              :aria-selected="tab === item.id"
+              @click="tab = item.id"
+            >
+              {{ t(item.label) }}
+              <span
+                class="ml-1.5 inline-block min-w-4 px-1 text-center text-[10px] leading-4"
+                :class="tab === item.id ? 'bg-ink text-paper' : 'text-muted bg-[#ece7df]'"
+              >
+                {{ item.count }}
+              </span>
+            </button>
+          </div>
 
-      <ul
-        v-if="tab === 'favorites' && favorites.length > 0"
-        class="mt-4 divide-y divide-[#e6dfd2] bg-white shadow-[0_8px_24px_rgba(28,25,23,0.04)]"
-      >
-        <li
-          v-for="item in favorites"
-          :key="`${item.source}:${item.placeId}`"
-          class="flex items-center justify-between gap-4 px-6 py-4"
-        >
-          <RouterLink
-            :to="placeDetailPath(item.kind, item.placeId)"
-            class="min-w-0 truncate font-medium"
+          <div v-if="tab === 'plans'" class="mt-4 bg-white px-6 py-12 text-center shadow-sm">
+            <p class="text-muted text-sm">{{ t('me.emptyPlans') }}</p>
+            <RouterLink
+              to="/plans/new"
+              class="bg-gold text-ink hover:bg-gold-hover mt-4 inline-flex rounded-md px-4 py-2 text-sm font-medium"
+            >
+              {{ t('me.newPlan') }}
+            </RouterLink>
+          </div>
+          <ul
+            v-else-if="tab === 'favorites' && favorites.length > 0"
+            class="mt-4 divide-y divide-[#e6dfd2] bg-white shadow-sm"
           >
-            {{ item.name }}
-          </RouterLink>
-          <button type="button" class="text-muted shrink-0 text-sm" @click="removeFavorite(item)">
-            {{ t('me.removeFavorite') }}
-          </button>
-        </li>
-      </ul>
-      <p
-        v-else
-        class="text-muted mt-4 bg-white px-6 py-12 text-center text-sm shadow-[0_8px_24px_rgba(28,25,23,0.04)]"
-      >
-        {{ tab === 'visits' ? t('me.emptyVisits') : t('me.emptyFavorites') }}
-      </p>
+            <li
+              v-for="item in favorites"
+              :key="`${item.source}:${item.placeId}`"
+              class="flex items-center justify-between gap-4 px-6 py-4"
+            >
+              <RouterLink
+                :to="placeDetailPath(item.kind, item.placeId)"
+                class="min-w-0 truncate font-medium"
+              >
+                {{ item.name }}
+              </RouterLink>
+              <button
+                type="button"
+                class="text-muted shrink-0 text-sm"
+                @click="removeFavorite(item)"
+              >
+                {{ t('me.removeFavorite') }}
+              </button>
+            </li>
+          </ul>
+          <p v-else class="text-muted mt-4 bg-white px-6 py-12 text-center text-sm shadow-sm">
+            {{
+              tab === 'visits'
+                ? t('me.emptyVisits')
+                : tab === 'favorites'
+                  ? t('me.emptyFavorites')
+                  : t('me.emptyAlerts')
+            }}
+          </p>
+        </div>
+
+        <aside class="space-y-4">
+          <section class="rounded-lg bg-white p-4 shadow-sm">
+            <h2 class="text-sm font-medium">{{ t('me.regionTitle') }}</h2>
+            <ul class="mt-3 space-y-2">
+              <li
+                v-for="region in regions"
+                :key="region.code"
+                class="grid grid-cols-[2.5rem_minmax(0,1fr)_1.5rem] items-center gap-2 text-xs"
+              >
+                <span class="text-muted">{{ region.ko }}</span>
+                <span class="block h-1.5 rounded-full bg-[#e7dcc8]">
+                  <span class="bg-gold block h-full w-0 rounded-full"></span>
+                </span>
+                <span class="text-muted text-right">0</span>
+              </li>
+            </ul>
+          </section>
+          <section class="rounded-lg bg-white p-4 shadow-sm">
+            <h2 class="text-sm font-medium">{{ t('me.badgesTitle') }}</h2>
+            <p class="text-muted mt-3 text-sm">{{ t('me.emptyBadges') }}</p>
+          </section>
+        </aside>
+      </div>
     </div>
   </div>
 </template>
