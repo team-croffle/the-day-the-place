@@ -147,17 +147,17 @@ const eras = [
   <div>
     <section
       class="stripe-dark text-paper relative overflow-hidden"
-      :class="expanded ? 'min-h-[calc(100svh-4rem)]' : 'h-[calc(100svh-4rem)]'"
+      :class="expanded ? 'min-h-[32rem]' : 'h-[32rem]'"
       @pointerenter="holdHero"
       @pointerleave="releaseHero"
       @focusin="holdHero"
       @focusout="releaseHero"
     >
       <div
-        class="relative mx-auto grid h-full max-w-7xl items-end gap-8 px-6 lg:grid-cols-[minmax(0,1fr)_minmax(18rem,46%)]"
-        :class="expanded ? 'min-h-[calc(100svh-4rem)]' : ''"
+        class="relative mx-auto grid max-w-7xl items-end gap-8 px-6 pt-14 pb-20 lg:grid-cols-[minmax(0,1fr)_19rem]"
+        :class="expanded ? 'min-h-[32rem]' : 'h-full'"
       >
-        <div class="pt-10 pb-20">
+        <div>
           <p class="text-gold text-xs tracking-widest uppercase">
             {{ featured ? t(`exhibitions.status.${featured.status}`) : t('home.heroEyebrow') }}
           </p>
@@ -228,7 +228,7 @@ const eras = [
             </template>
           </div>
         </div>
-        <div class="hidden h-full pb-14 lg:block">
+        <div class="hidden h-[24rem] lg:block">
           <img
             v-if="featured?.imageUrl"
             :src="featured.imageUrl"
