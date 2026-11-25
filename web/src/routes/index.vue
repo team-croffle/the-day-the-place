@@ -116,7 +116,7 @@ function releaseHero(event: MouseEvent | FocusEvent): void {
   paused.value = false;
   armHeroTimer();
 }
-const siteSlots = 6;
+const siteSlots = 4;
 const courseStops = [
   { name: 'home.courseStop1', time: '10:30' },
   { name: 'home.courseStop2', time: '12:00' },
@@ -136,41 +136,61 @@ const eraTabs = [
   'home.eraModern',
 ] as const;
 const eras = [
-  { id: 'three', key: 'home.eraThree', years: 'BC 57 – 668', tone: 'bg-ink text-paper' },
-  { id: 'goryeo', key: 'home.eraGoryeo', years: '918 – 1392', tone: 'bg-bronze text-paper' },
-  { id: 'joseon', key: 'home.eraJoseon', years: '1392 – 1897', tone: 'bg-gold text-ink' },
-  { id: 'modern', key: 'home.eraModern', years: '1897 –', tone: 'bg-[#2a241e] text-paper' },
+  {
+    id: 'three',
+    key: 'home.eraThree',
+    years: 'BC 57 – 668',
+    tone: 'bg-ink text-paper',
+    yearsTone: 'text-gold',
+  },
+  {
+    id: 'goryeo',
+    key: 'home.eraGoryeo',
+    years: '918 – 1392',
+    tone: 'bg-gold text-ink',
+    yearsTone: '',
+  },
+  {
+    id: 'joseon',
+    key: 'home.eraJoseon',
+    years: '1392 – 1897',
+    tone: 'bg-bronze text-white',
+    yearsTone: '',
+  },
+  {
+    id: 'modern',
+    key: 'home.eraModern',
+    years: '1897 –',
+    tone: 'border-ink bg-paper text-ink border',
+    yearsTone: 'text-muted',
+  },
 ] as const;
 </script>
 
 <template>
   <div>
     <section
-      class="bg-ink text-paper relative overflow-hidden"
-      :class="expanded ? 'min-h-[32rem]' : 'h-[32rem]'"
+      class="bg-ink text-paper"
       @pointerenter="holdHero"
       @pointerleave="releaseHero"
       @focusin="holdHero"
       @focusout="releaseHero"
     >
-      <div
-        class="relative mx-auto grid max-w-7xl items-end gap-8 px-6 pt-14 pb-20 lg:grid-cols-[minmax(0,1fr)_19rem]"
-        :class="expanded ? 'min-h-[32rem]' : 'h-full'"
-      >
-        <div>
-          <p class="text-gold text-xs tracking-widest uppercase">
+      <div class="mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-6 pt-14 pb-24">
+        <div class="flex min-w-0 flex-[999_1_440px] flex-col gap-4">
+          <p class="text-gold text-sm font-semibold tracking-[0.12em]">
             {{ featured ? t(`exhibitions.status.${featured.status}`) : t('home.heroEyebrow') }}
           </p>
           <h1
             ref="titleEl"
-            class="mt-3 max-w-xl text-3xl font-semibold sm:text-4xl"
+            class="max-w-[480px] text-[clamp(2rem,4.2vw,2.875rem)] leading-snug font-semibold tracking-tight"
             :class="expanded ? '' : 'line-clamp-2'"
           >
             {{ featured ? featured.title : t('home.heroTitle') }}
           </h1>
           <p
             ref="summaryEl"
-            class="text-paper/80 mt-3 max-w-lg text-sm"
+            class="text-paper/80 max-w-[480px] text-base"
             :class="expanded ? '' : 'line-clamp-3'"
           >
             {{ featured ? featured.summary : t('home.heroBody') }}
@@ -178,62 +198,48 @@ const eras = [
           <button
             v-if="overflow || expanded"
             type="button"
-            class="text-paper/80 hover:text-paper mt-3 w-fit text-sm"
+            class="text-paper/80 hover:text-paper w-fit text-sm"
             :aria-expanded="expanded"
             @click="expanded = !expanded"
           >
             {{ expanded ? t('home.heroLess') : t('home.heroMore') }}
           </button>
-          <div class="mt-6 flex flex-wrap items-center gap-3">
+          <div class="mt-3 flex flex-wrap items-center gap-3">
             <RouterLink
               :to="featured ? `/exhibitions/${featured.id}` : '/exhibitions'"
-              class="bg-gold text-ink hover:bg-gold-hover inline-flex w-fit rounded-md px-4 py-2 text-sm font-medium"
+              class="bg-gold text-ink hover:bg-gold-hover inline-flex min-h-12 items-center rounded-md px-5 text-base font-semibold"
             >
               {{ featured ? t('exhibitions.readMore') : t('home.heroCta') }}
             </RouterLink>
             <template v-if="slides.length > 1">
               <button
                 type="button"
-                class="border-paper/40 hover:border-paper inline-flex h-9 w-9 items-center justify-center rounded-full border text-lg"
+                class="border-paper/40 hover:border-paper inline-flex size-12 items-center justify-center rounded-md border text-lg"
                 :aria-label="t('home.heroPrev')"
                 @click="showSlide(slideIndex - 1)"
               >
                 ‹
               </button>
+              <span class="text-paper/80 text-[15px]"
+                >{{ slideIndex + 1 }} / {{ slides.length }}</span
+              >
               <button
                 type="button"
-                class="border-paper/40 hover:border-paper inline-flex h-9 w-9 items-center justify-center rounded-full border text-lg"
+                class="border-paper/40 hover:border-paper inline-flex size-12 items-center justify-center rounded-md border text-lg"
                 :aria-label="t('home.heroNext')"
                 @click="showSlide(slideIndex + 1)"
               >
                 ›
               </button>
-              <div
-                class="flex items-center gap-2"
-                role="tablist"
-                :aria-label="t('home.heroSlides')"
-              >
-                <button
-                  v-for="(slide, index) in slides"
-                  :key="slide.id"
-                  type="button"
-                  role="tab"
-                  class="h-2 rounded-full"
-                  :class="index === slideIndex ? 'bg-gold w-6' : 'bg-paper/45 w-2'"
-                  :aria-selected="index === slideIndex"
-                  :aria-label="t('home.heroSlide', { title: slide.title })"
-                  @click="showSlide(index)"
-                />
-              </div>
             </template>
           </div>
         </div>
-        <div class="hidden h-[24rem] lg:block">
+        <div class="h-[340px] min-w-0 flex-[1_1_480px]">
           <img
             v-if="featured?.imageUrl"
             :src="featured.imageUrl"
             alt=""
-            class="h-full w-full object-contain object-bottom"
+            class="h-full w-full object-contain object-right"
           />
           <BrandMark v-else-if="!exhibitionsPending" class="h-full rounded-md" />
         </div>
@@ -242,24 +248,26 @@ const eras = [
 
     <HomeSearch />
 
-    <section class="mx-auto max-w-7xl px-6 pb-16">
-      <div class="mb-6 flex items-end justify-between">
-        <div>
-          <p class="text-muted text-xs tracking-widest uppercase">
-            {{ t('home.exhibitionsEyebrow') }}
-          </p>
-          <h2 class="mt-1 text-2xl font-semibold">{{ t('home.exhibitionsTitle') }}</h2>
-        </div>
-        <RouterLink to="/exhibitions" class="text-muted hover:text-ink text-sm">
+    <section class="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 pt-[72px] pb-20">
+      <div class="flex flex-wrap items-end justify-between gap-3">
+        <h2 class="text-[30px] font-semibold tracking-tight">{{ t('home.exhibitionsTitle') }}</h2>
+        <RouterLink
+          to="/exhibitions"
+          class="hover:text-ink inline-flex min-h-11 items-center text-base font-semibold underline underline-offset-4"
+        >
           {{ t('home.seeAll') }}
         </RouterLink>
       </div>
       <div v-if="exhibitionsPending" aria-busy="true">
         <p class="sr-only">{{ t('home.exhibitionsLoading') }}</p>
-        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <li v-for="n in 4" :key="n" class="bg-paper overflow-hidden rounded-md shadow-sm">
-            <Skeleton class="h-40" />
-            <div class="space-y-2 p-4">
+        <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))] gap-5">
+          <li
+            v-for="n in 4"
+            :key="n"
+            class="bg-paper border-line overflow-hidden rounded-lg border"
+          >
+            <Skeleton class="aspect-[250/190]" />
+            <div class="space-y-2 p-[18px]">
               <Skeleton class="h-4 w-3/4" />
               <Skeleton class="h-3 w-1/2" />
             </div>
@@ -269,105 +277,112 @@ const eras = [
       <p v-else-if="ongoing.length === 0" class="text-muted text-sm">
         {{ t('exhibitions.empty') }}
       </p>
-      <ul v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <ul v-else class="grid grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))] gap-5">
         <li v-for="item in ongoing" :key="item.id">
           <ExhibitionCard :exhibition="item" />
         </li>
       </ul>
     </section>
 
-    <section class="mx-auto max-w-7xl px-6 pb-16">
-      <div class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h2 class="text-2xl font-semibold">{{ t('home.courseTitle') }}</h2>
-          <p class="text-muted mt-2 max-w-xl text-sm">{{ t('home.courseLead') }}</p>
+    <section class="border-line bg-paper border-y">
+      <div class="mx-auto flex max-w-[1200px] flex-col gap-8 px-6 py-20">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+          <div class="flex max-w-[620px] flex-col gap-2">
+            <h2 class="text-[30px] font-semibold tracking-tight">{{ t('home.courseTitle') }}</h2>
+            <p class="text-muted text-[17px]">{{ t('home.courseLead') }}</p>
+          </div>
+          <RouterLink
+            to="/plans/new"
+            class="bg-gold text-ink hover:bg-gold-hover inline-flex min-h-[52px] items-center rounded-md px-5 text-[17px] font-semibold"
+          >
+            {{ t('home.courseCta') }}
+          </RouterLink>
         </div>
-        <RouterLink
-          to="/plans/new"
-          class="bg-gold text-ink hover:bg-gold-hover rounded-md px-4 py-2 text-sm font-medium"
-        >
-          {{ t('home.courseCta') }}
-        </RouterLink>
-      </div>
-      <div class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
-        <article class="rounded-lg bg-white p-5 shadow-sm">
-          <p class="text-muted text-xs">
-            {{ t('home.courseExample') }}
-            <span aria-hidden="true"> · </span>
-            {{ t('home.courseExamplePlace') }}
-          </p>
-          <h3 class="mt-1 font-semibold">{{ t('home.courseExampleTitle') }}</h3>
-          <ol class="mt-4 space-y-3">
-            <li
-              v-for="(stop, index) in courseStops"
-              :key="stop.name"
-              class="flex items-center gap-3"
-            >
-              <span
-                class="bg-ink text-paper grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs"
+        <div class="flex flex-wrap gap-6">
+          <article
+            class="border-line flex min-w-0 flex-[1_1_460px] flex-col gap-5 rounded-lg border bg-white p-7 shadow-sm"
+          >
+            <div>
+              <p class="text-bronze text-sm font-semibold">
+                {{ t('home.courseExample') }}
+                <span aria-hidden="true"> · </span>
+                {{ t('home.courseExamplePlace') }}
+              </p>
+              <h3 class="mt-1 text-[22px] font-semibold">{{ t('home.courseExampleTitle') }}</h3>
+            </div>
+            <ol class="flex flex-col gap-3">
+              <li
+                v-for="(stop, index) in courseStops"
+                :key="stop.name"
+                class="flex items-center gap-3.5"
               >
-                {{ index + 1 }}
-              </span>
-              <span class="min-w-0 flex-1 text-sm">{{ t(stop.name) }}</span>
-              <span class="text-muted text-xs">{{ stop.time }}</span>
-            </li>
-          </ol>
-        </article>
-        <div>
-          <p class="text-sm font-medium">{{ t('home.courseOthers') }}</p>
-          <ul class="mt-3 space-y-3">
-            <li v-for="item in courseOthers" :key="item.title">
-              <div class="flex items-center gap-3 rounded-lg bg-white p-3 shadow-sm">
-                <div class="stripe-light h-14 w-16 shrink-0 rounded-md"></div>
-                <div class="min-w-0">
-                  <p class="text-gold text-[11px]">{{ t('home.courseExample') }}</p>
-                  <p class="truncate text-sm font-medium">{{ t(item.title) }}</p>
-                  <p class="text-muted text-xs">{{ t(item.meta) }}</p>
+                <span
+                  class="grid size-9 shrink-0 place-items-center rounded-full text-base font-semibold"
+                  :class="index === 0 ? 'bg-ink text-paper' : 'bg-site text-white'"
+                >
+                  {{ index + 1 }}
+                </span>
+                <span class="min-w-0 flex-1 text-[17px] font-semibold">{{ t(stop.name) }}</span>
+                <span class="text-muted text-[15px]">{{ stop.time }}</span>
+              </li>
+            </ol>
+          </article>
+          <div class="flex min-w-0 flex-[1_1_400px] flex-col gap-3.5">
+            <h3 class="text-xl font-semibold">{{ t('home.courseOthers') }}</h3>
+            <ul class="flex flex-col gap-3.5">
+              <li v-for="item in courseOthers" :key="item.title">
+                <div class="bg-cream flex items-center gap-4 rounded-lg p-3.5">
+                  <div class="stripe-light size-[88px] shrink-0 rounded-md"></div>
+                  <div class="min-w-0">
+                    <p class="text-gold text-[11px]">{{ t('home.courseExample') }}</p>
+                    <p class="truncate text-[17px] font-semibold">{{ t(item.title) }}</p>
+                    <p class="text-muted text-sm">{{ t(item.meta) }}</p>
+                  </div>
                 </div>
-              </div>
-            </li>
-          </ul>
+              </li>
+            </ul>
+          </div>
         </div>
       </div>
     </section>
 
-    <section class="bg-ink text-paper py-16">
-      <div class="mx-auto max-w-7xl px-6">
-        <div class="mb-6 flex items-end justify-between">
-          <div>
-            <p class="text-gold text-xs tracking-widest uppercase">{{ t('home.sitesEyebrow') }}</p>
-            <h2 class="mt-1 text-2xl font-semibold">{{ t('home.sitesTitle') }}</h2>
-          </div>
-          <RouterLink to="/sites" class="text-paper/70 hover:text-paper text-sm">
+    <section class="bg-ink text-paper mb-20">
+      <div class="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 py-20">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <h2 class="text-[30px] font-semibold tracking-tight">{{ t('home.sitesTitle') }}</h2>
+          <RouterLink
+            to="/sites"
+            class="hover:text-paper inline-flex min-h-11 items-center text-base font-semibold underline underline-offset-4"
+          >
             {{ t('home.seeAll') }}
           </RouterLink>
         </div>
-        <div class="mb-6 flex flex-wrap gap-2 text-xs">
+        <div class="flex flex-wrap gap-2" role="group" :aria-label="t('home.erasTitle')">
           <span
-            v-for="tab in eraTabs"
+            v-for="(tab, index) in eraTabs"
             :key="tab"
-            class="border-paper/20 text-paper/70 rounded-full border px-3 py-1"
+            class="inline-flex min-h-11 items-center rounded-md border-[1.5px] px-[18px] text-[15px] font-semibold"
+            :class="index === 0 ? 'border-gold bg-gold text-ink' : 'border-paper text-paper'"
           >
             {{ t(tab) }}
           </span>
         </div>
-        <ul class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <li v-for="n in siteSlots" :key="n" class="overflow-hidden rounded-md">
-            <div class="stripe-dark h-36 border border-white/10" />
-            <p class="text-paper/80 p-3 text-sm">{{ t('home.placeholderTitle') }}</p>
+        <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))] gap-5">
+          <li v-for="n in siteSlots" :key="n" class="flex flex-col gap-3">
+            <div class="stripe-dark aspect-[5/4] rounded-lg" />
+            <p class="text-paper/80 text-lg font-semibold">{{ t('home.placeholderTitle') }}</p>
           </li>
         </ul>
       </div>
     </section>
 
-    <section id="eras" class="mx-auto max-w-7xl scroll-mt-20 px-6 py-16">
-      <p class="text-muted text-xs tracking-widest uppercase">{{ t('home.erasEyebrow') }}</p>
-      <h2 class="mt-1 text-2xl font-semibold">{{ t('home.erasTitle') }}</h2>
-      <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <li v-for="era in eras" :key="era.id" class="overflow-hidden rounded-md" :class="era.tone">
-          <div class="flex h-52 flex-col justify-end p-5">
-            <p class="text-xs opacity-80">{{ era.years }}</p>
-            <p class="text-lg font-semibold">{{ t(era.key) }}</p>
+    <section id="eras" class="mx-auto flex max-w-[1200px] scroll-mt-20 flex-col gap-6 px-6 pb-20">
+      <h2 class="text-[30px] font-semibold tracking-tight">{{ t('home.erasTitle') }}</h2>
+      <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))] gap-5">
+        <li v-for="era in eras" :key="era.id" class="overflow-hidden rounded-lg" :class="era.tone">
+          <div class="flex min-h-[168px] flex-col justify-between p-6">
+            <p class="text-[15px] font-semibold" :class="era.yearsTone">{{ era.years }}</p>
+            <p class="text-2xl font-semibold">{{ t(era.key) }}</p>
           </div>
         </li>
       </ul>

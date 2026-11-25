@@ -36,7 +36,7 @@ const totalPages = computed(() => result.value?.totalPages ?? 0);
 <template>
   <div>
     <section class="bg-ink text-paper">
-      <div class="mx-auto max-w-7xl px-6 pt-8 pb-16">
+      <div class="mx-auto max-w-[1200px] px-6 pt-8 pb-16">
         <p class="text-paper/60 text-xs">
           <RouterLink to="/" class="hover:text-paper">{{ t('places.home') }}</RouterLink>
           <span aria-hidden="true"> / </span>
@@ -50,7 +50,7 @@ const totalPages = computed(() => result.value?.totalPages ?? 0);
       </div>
     </section>
 
-    <div class="mx-auto max-w-7xl px-6 pb-16">
+    <div class="mx-auto max-w-[1200px] px-6 pb-16">
       <div class="-mt-8 rounded-lg border border-transparent bg-white p-4 shadow-sm">
         <label class="sr-only" :for="`${kind}-search`">{{ t('places.search') }}</label>
         <input

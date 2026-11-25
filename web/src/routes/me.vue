@@ -80,7 +80,11 @@ async function logout(): Promise<void> {
 </script>
 
 <template>
-  <div v-if="session.isPending" class="mx-auto max-w-7xl space-y-3 px-6 py-16" aria-busy="true">
+  <div
+    v-if="session.isPending"
+    class="mx-auto max-w-[1200px] space-y-3 px-6 py-16"
+    aria-busy="true"
+  >
     <p class="sr-only">{{ t('me.loading') }}</p>
     <Skeleton class="h-8 w-40" />
     <Skeleton class="h-4 w-64" />
@@ -89,7 +93,7 @@ async function logout(): Promise<void> {
 
   <div v-else-if="user">
     <section class="bg-ink text-paper">
-      <div class="mx-auto max-w-7xl px-6 pt-6 pb-20">
+      <div class="mx-auto max-w-[1200px] px-6 pt-6 pb-20">
         <p class="text-paper/55 text-xs">
           <RouterLink to="/" class="hover:text-paper">{{ t('me.breadcrumbHome') }}</RouterLink>
           <span aria-hidden="true"> › </span>
@@ -117,7 +121,7 @@ async function logout(): Promise<void> {
       </div>
     </section>
 
-    <div class="mx-auto -mt-10 max-w-7xl px-6 pb-16">
+    <div class="mx-auto -mt-10 max-w-[1200px] px-6 pb-16">
       <section
         class="grid gap-px overflow-hidden rounded-lg bg-white shadow-sm sm:grid-cols-2 lg:grid-cols-[minmax(12rem,1.4fr)_repeat(4,1fr)]"
       >

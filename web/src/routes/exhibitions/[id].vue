@@ -57,12 +57,12 @@ watch(
     <div v-if="pending" aria-busy="true">
       <p class="sr-only">{{ t('exhibitions.loading') }}</p>
       <Skeleton class="h-72" />
-      <div class="mx-auto max-w-7xl space-y-3 px-6 py-10">
+      <div class="mx-auto max-w-[1200px] space-y-3 px-6 py-10">
         <Skeleton class="h-4 w-2/3" />
         <Skeleton class="h-4 w-1/2" />
       </div>
     </div>
-    <div v-else-if="error" class="mx-auto max-w-7xl px-6 py-16">
+    <div v-else-if="error" class="mx-auto max-w-[1200px] px-6 py-16">
       <p role="alert">{{ error }}</p>
       <RouterLink to="/exhibitions" class="text-gold mt-4 inline-block text-sm">
         {{ t('places.backToList') }}
@@ -70,7 +70,7 @@ watch(
     </div>
     <template v-else-if="exhibition">
       <div
-        class="mx-auto grid max-w-7xl items-start gap-10 px-6 py-10 lg:grid-cols-[20rem_minmax(0,1fr)]"
+        class="mx-auto grid max-w-[1200px] items-start gap-10 px-6 py-10 lg:grid-cols-[20rem_minmax(0,1fr)]"
       >
         <div class="stripe-light flex min-h-80 items-center justify-center rounded-lg p-4">
           <img

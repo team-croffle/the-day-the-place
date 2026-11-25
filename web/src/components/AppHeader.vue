@@ -35,7 +35,7 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
 
 <template>
   <header class="bg-ink text-paper sticky top-0 z-40">
-    <div class="mx-auto flex h-16 max-w-7xl items-stretch gap-8 px-6">
+    <div class="mx-auto flex h-16 max-w-[1200px] items-stretch gap-8 px-6">
       <RouterLink to="/" class="text-paper flex shrink-0 items-center gap-2 self-center">
         <span class="text-gold" aria-hidden="true">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
@@ -45,7 +45,7 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
           </svg>
         </span>
         <span class="leading-tight">
-          <span class="block font-semibold tracking-tight">{{ t('app.title') }}</span>
+          <span class="block text-lg font-semibold tracking-tight">{{ t('app.title') }}</span>
           <span class="text-gold hidden text-[10px] tracking-widest uppercase sm:block">{{
             t('app.tagline')
           }}</span>
@@ -57,7 +57,7 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
           v-for="item in PRIMARY_NAV"
           :key="item.to"
           :to="item.to"
-          class="text-paper/85 hover:text-paper inline-flex items-center gap-1.5 border-b-2 border-transparent"
+          class="text-paper/85 hover:text-paper inline-flex min-h-12 items-center gap-1.5 border-b-2 border-transparent text-base"
           active-class="!border-gold !text-gold"
           :aria-label="t(item.key)"
         >
@@ -101,7 +101,7 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
           <RouterLink
             v-else
             to="/me"
-            class="hover:text-gold inline-flex items-center gap-1.5 text-sm"
+            class="hover:text-gold inline-flex min-h-11 items-center gap-1.5 text-sm"
             :class="onMe ? 'text-gold' : 'text-paper'"
             :aria-label="t('nav.myPage')"
           >
@@ -110,7 +110,7 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
           </RouterLink>
           <button
             type="button"
-            class="text-paper hover:text-gold inline-flex items-center gap-1.5 text-sm"
+            class="text-paper hover:text-gold inline-flex min-h-11 items-center gap-1.5 text-sm"
             :aria-label="t('auth.logout')"
             @click="logout"
           >
@@ -121,7 +121,7 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
         <template v-else-if="!session.isPending">
           <RouterLink
             to="/login"
-            class="text-paper hover:text-gold inline-flex items-center gap-1.5 text-sm"
+            class="text-paper hover:text-gold inline-flex min-h-11 items-center gap-1.5 px-3 text-[15px]"
             :aria-label="t('nav.login')"
           >
             <AppIcon class="sm:hidden" name="login" />
@@ -129,7 +129,7 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
           </RouterLink>
           <RouterLink
             to="/signup"
-            class="bg-gold text-ink hover:bg-gold-hover inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-medium"
+            class="bg-gold text-ink hover:bg-gold-hover inline-flex min-h-11 items-center gap-1.5 rounded-md px-3.5 text-[15px] font-semibold"
             :aria-label="t('nav.signup')"
           >
             <AppIcon class="sm:hidden" name="signup" />

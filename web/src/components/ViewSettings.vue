@@ -69,7 +69,7 @@ function localeLabel(value: SupportedLocale): string {
   <div class="relative">
     <button
       type="button"
-      class="border-paper/35 text-paper hover:border-gold inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm"
+      class="border-paper/35 text-paper hover:border-gold inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3.5 text-[15px]"
       :aria-expanded="open"
       :aria-label="t('nav.viewSettings')"
       @click="toggle"
