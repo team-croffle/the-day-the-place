@@ -146,7 +146,7 @@ const eras = [
 <template>
   <div>
     <section
-      class="stripe-dark text-paper relative overflow-hidden"
+      class="bg-ink text-paper relative overflow-hidden"
       :class="expanded ? 'min-h-[32rem]' : 'h-[32rem]'"
       @pointerenter="holdHero"
       @pointerleave="releaseHero"

@@ -27,7 +27,7 @@ watch(
 <template>
   <RouterLink
     :to="`/exhibitions/${exhibition.id}`"
-    class="hover:border-ink/20 block overflow-hidden rounded-lg border border-transparent bg-white shadow-sm"
+    class="hover:border-ink/20 block h-full overflow-hidden rounded-lg border border-transparent bg-white shadow-sm"
     :class="featured ? 'sm:grid sm:grid-cols-2' : ''"
   >
     <div class="stripe-light relative" :class="featured ? 'min-h-56 sm:min-h-72' : 'h-40'">
@@ -48,7 +48,7 @@ watch(
       </span>
     </div>
     <div class="flex flex-col p-4" :class="featured ? 'sm:p-6' : ''">
-      <h3 class="font-semibold" :class="featured ? 'text-lg' : 'line-clamp-2 text-sm'">
+      <h3 class="font-semibold" :class="featured ? 'text-lg' : 'line-clamp-1 min-w-0 text-sm'">
         {{ exhibition.title }}
       </h3>
       <p v-if="featured" class="text-muted mt-2 line-clamp-3 text-sm">{{ exhibition.summary }}</p>
