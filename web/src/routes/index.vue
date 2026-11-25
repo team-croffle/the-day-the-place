@@ -117,6 +117,17 @@ function releaseHero(event: MouseEvent | FocusEvent): void {
   armHeroTimer();
 }
 const siteSlots = 6;
+const courseStops = [
+  { name: 'home.courseStop1', time: '10:30' },
+  { name: 'home.courseStop2', time: '12:00' },
+  { name: 'home.courseStop3', time: '14:00' },
+  { name: 'home.courseStop4', time: '16:30' },
+] as const;
+const courseOthers = [
+  { title: 'home.courseOther1', meta: 'home.courseOther1Meta' },
+  { title: 'home.courseOther2', meta: 'home.courseOther2Meta' },
+  { title: 'home.courseOther3', meta: 'home.courseOther3Meta' },
+] as const;
 const eraTabs = [
   'home.eraAll',
   'home.eraThree',
@@ -136,15 +147,15 @@ const eras = [
   <div>
     <section
       class="stripe-dark text-paper relative overflow-hidden"
-      :class="expanded ? 'min-h-[28rem]' : 'h-[28rem]'"
+      :class="expanded ? 'min-h-[32rem]' : 'h-[32rem]'"
       @pointerenter="holdHero"
       @pointerleave="releaseHero"
       @focusin="holdHero"
       @focusout="releaseHero"
     >
       <div
-        class="relative mx-auto grid max-w-7xl items-end gap-8 px-6 pt-16 pb-24 lg:grid-cols-[minmax(0,1fr)_16rem]"
-        :class="expanded ? 'min-h-[28rem]' : 'h-full'"
+        class="relative mx-auto grid max-w-7xl items-end gap-8 px-6 pt-14 pb-20 lg:grid-cols-[minmax(0,1fr)_19rem]"
+        :class="expanded ? 'min-h-[32rem]' : 'h-full'"
       >
         <div>
           <p class="text-gold text-xs tracking-widest uppercase">
@@ -217,7 +228,7 @@ const eras = [
             </template>
           </div>
         </div>
-        <div class="hidden h-[22rem] lg:block">
+        <div class="hidden h-[24rem] lg:block">
           <img
             v-if="featured?.imageUrl"
             :src="featured.imageUrl"
@@ -263,6 +274,61 @@ const eras = [
           <ExhibitionCard :exhibition="item" />
         </li>
       </ul>
+    </section>
+
+    <section class="mx-auto max-w-7xl px-6 pb-16">
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 class="text-2xl font-semibold">{{ t('home.courseTitle') }}</h2>
+          <p class="text-muted mt-2 max-w-xl text-sm">{{ t('home.courseLead') }}</p>
+        </div>
+        <RouterLink
+          to="/plans/new"
+          class="bg-gold text-ink hover:bg-gold-hover rounded-md px-4 py-2 text-sm font-medium"
+        >
+          {{ t('home.courseCta') }}
+        </RouterLink>
+      </div>
+      <div class="mt-8 grid items-start gap-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]">
+        <article class="rounded-lg bg-white p-5 shadow-sm">
+          <p class="text-muted text-xs">
+            {{ t('home.courseExample') }}
+            <span aria-hidden="true"> · </span>
+            {{ t('home.courseExamplePlace') }}
+          </p>
+          <h3 class="mt-1 font-semibold">{{ t('home.courseExampleTitle') }}</h3>
+          <ol class="mt-4 space-y-3">
+            <li
+              v-for="(stop, index) in courseStops"
+              :key="stop.name"
+              class="flex items-center gap-3"
+            >
+              <span
+                class="bg-ink text-paper grid h-6 w-6 shrink-0 place-items-center rounded-full text-xs"
+              >
+                {{ index + 1 }}
+              </span>
+              <span class="min-w-0 flex-1 text-sm">{{ t(stop.name) }}</span>
+              <span class="text-muted text-xs">{{ stop.time }}</span>
+            </li>
+          </ol>
+        </article>
+        <div>
+          <p class="text-sm font-medium">{{ t('home.courseOthers') }}</p>
+          <ul class="mt-3 space-y-3">
+            <li v-for="item in courseOthers" :key="item.title">
+              <div class="flex items-center gap-3 rounded-lg bg-white p-3 shadow-sm">
+                <div class="stripe-light h-14 w-16 shrink-0 rounded-md"></div>
+                <div class="min-w-0">
+                  <p class="text-gold text-[11px]">{{ t('home.courseExample') }}</p>
+                  <p class="truncate text-sm font-medium">{{ t(item.title) }}</p>
+                  <p class="text-muted text-xs">{{ t(item.meta) }}</p>
+                </div>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </div>
     </section>
 
     <section class="bg-ink text-paper py-16">

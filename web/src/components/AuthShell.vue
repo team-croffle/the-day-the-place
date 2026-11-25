@@ -23,9 +23,8 @@ onMounted(async () => {
   <div class="grid lg:min-h-[calc(100vh-4rem)] lg:grid-cols-2">
     <aside class="stripe-dark text-paper hidden flex-col justify-center px-12 py-16 lg:flex">
       <p class="text-gold text-xs tracking-[0.18em] uppercase">{{ t('app.tagline') }}</p>
-      <h2 class="mt-6 max-w-sm text-3xl leading-snug font-semibold">{{ t('auth.panelTitle') }}</h2>
-      <p class="text-paper/75 mt-4 max-w-sm text-sm leading-relaxed">{{ t('auth.panelBody') }}</p>
-      <div class="mt-10 flex h-72 max-w-sm items-end gap-3">
+      <h2 class="mt-6 max-w-md text-3xl leading-snug font-semibold">{{ t('auth.panelTitle') }}</h2>
+      <div class="mt-10 flex h-[32rem] w-full max-w-xl items-end gap-4">
         <template v-if="shown.length > 0">
           <img
             v-for="item in shown"
