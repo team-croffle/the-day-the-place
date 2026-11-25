@@ -60,7 +60,7 @@ const relicDetail = ref<RelicDetail | null>(null);
 const relicDetailError = ref<string | null>(null);
 const error = ref<string | null>(null);
 const pending = ref(false);
-const tab = ref<'intro' | 'visit' | 'directions' | 'exhibitions' | 'relics'>('intro');
+const tab = ref<'intro' | 'gallery' | 'visit' | 'directions' | 'exhibitions' | 'relics'>('intro');
 const openIndex = ref<number | null>(null);
 const copied = ref(false);
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -99,8 +99,16 @@ const directionsUrl = computed(() => {
 const tabs = computed(() =>
   props.kind === 'museum'
     ? (['intro', 'exhibitions', 'relics', 'visit', 'directions'] as const)
-    : (['intro', 'visit', 'directions'] as const),
+    : (['intro', 'gallery', 'visit', 'directions'] as const),
 );
+
+const designationLine = computed(() => {
+  const items = place.value?.designations;
+  if (!items || items.length === 0) {
+    return '';
+  }
+  return [...new Set(items.map((item) => item.kind).filter((kind) => kind.length > 0))].join(' · ');
+});
 
 async function sharePlace(): Promise<void> {
   const url = window.location.href;
@@ -310,127 +318,163 @@ watch(
       </RouterLink>
     </div>
     <template v-else-if="place">
-      <section class="bg-ink relative h-72 sm:h-80">
-        <img
-          v-if="gallery[0]"
-          :src="gallery[0]"
-          :alt="place.name"
-          class="absolute inset-0 h-full w-full object-cover"
-        />
-        <div v-else class="stripe-dark absolute inset-0" />
-        <button
-          v-if="gallery.length > 0"
-          type="button"
-          class="bg-ink/80 text-paper absolute right-4 bottom-4 inline-flex min-h-11 items-center rounded-md px-3 text-sm"
-          @click="openIndex = 0"
-        >
-          {{ t('places.photoCount', { n: gallery.length }) }}
-        </button>
+      <section class="bg-ink text-paper">
+        <div class="mx-auto max-w-[1200px] px-6 pt-8 pb-10">
+          <p class="text-paper/70 text-sm">
+            <RouterLink to="/" class="hover:text-paper">{{ t('places.home') }}</RouterLink>
+            <span aria-hidden="true"> / </span>
+            <RouterLink :to="listPath" class="hover:text-paper">{{ t(listTitleKey) }}</RouterLink>
+            <span aria-hidden="true"> / </span>
+            <span>{{ place.name }}</span>
+          </p>
+          <div class="mt-8 flex flex-wrap items-start gap-10">
+            <div class="min-w-0 flex-[999_1_440px]">
+              <div class="flex flex-wrap gap-2">
+                <span
+                  class="bg-gold text-ink inline-flex min-h-8 items-center rounded-md px-2.5 text-sm font-semibold"
+                >
+                  {{ kindText }}
+                </span>
+                <span
+                  v-if="place.category && place.category !== kindText"
+                  class="border-paper/40 inline-flex min-h-8 items-center rounded-md border px-2.5 text-sm"
+                >
+                  {{ place.category }}
+                </span>
+              </div>
+              <h1
+                class="mt-4 max-w-[480px] text-[clamp(2rem,4vw,2.75rem)] leading-snug font-semibold tracking-tight"
+              >
+                {{ place.name }}
+              </h1>
+              <p v-if="place.address" class="text-paper/80 mt-3 flex items-start gap-2 text-base">
+                <span aria-hidden="true">⌖</span>
+                {{ place.address }}
+              </p>
+              <p class="text-paper/80 mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
+                <span v-if="favorites.countOf(place.source, place.id) !== null">
+                  {{ t('places.favoriteCount', { n: favorites.countOf(place.source, place.id) }) }}
+                </span>
+                <span v-if="kind === 'museum' && ongoingExhibitions.length > 0">
+                  {{ t('places.exhibitionLive', { n: ongoingExhibitions.length }) }}
+                </span>
+                <span v-if="kind === 'site' && designationLine">{{ designationLine }}</span>
+              </p>
+            </div>
+            <div class="relative h-[220px] min-w-0 flex-[1_1_420px] overflow-hidden rounded-lg">
+              <img
+                v-if="gallery[0]"
+                :src="gallery[0]"
+                :alt="place.name"
+                class="absolute inset-0 h-full w-full object-cover"
+              />
+              <div v-else class="stripe-dark absolute inset-0" />
+              <button
+                v-if="gallery.length > 0"
+                type="button"
+                class="bg-ink/80 text-paper absolute right-3 bottom-3 inline-flex min-h-11 items-center rounded-md px-3 text-sm"
+                @click="openIndex = 0"
+              >
+                {{ t('places.photoAll', { n: gallery.length }) }}
+              </button>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <div class="mx-auto max-w-[1200px] px-6 pt-8 pb-16">
-        <p class="text-muted text-sm">
-          <RouterLink to="/" class="hover:text-ink">{{ t('places.home') }}</RouterLink>
-          <span aria-hidden="true"> / </span>
-          <RouterLink :to="listPath" class="hover:text-ink">{{ t(listTitleKey) }}</RouterLink>
-        </p>
-        <div class="mt-4 flex flex-wrap gap-2">
-          <span
-            class="border-line inline-flex min-h-8 items-center rounded-md border px-2.5 text-sm"
-          >
-            {{ kindText }}
-          </span>
-          <span
-            v-if="place.category && place.category !== kindText"
-            class="border-line inline-flex min-h-8 items-center rounded-md border px-2.5 text-sm"
-          >
-            {{ place.category }}
-          </span>
-          <span
-            v-if="kind === 'museum' && ongoingExhibitions.length > 0"
-            class="border-line inline-flex min-h-8 items-center rounded-md border px-2.5 text-sm"
-          >
-            {{ t('places.exhibitionChip', { n: ongoingExhibitions.length }) }}
-          </span>
+      <div class="border-line bg-cream border-b">
+        <div class="mx-auto flex max-w-[1200px] flex-wrap items-end justify-between gap-3 px-6">
+          <div class="flex gap-1 overflow-x-auto">
+            <button
+              v-for="item in tabs"
+              :key="item"
+              type="button"
+              class="inline-flex min-h-[52px] shrink-0 items-center border-b-[3px] px-4 text-base font-semibold"
+              :class="tab === item ? 'border-gold text-ink' : 'text-muted border-transparent'"
+              @click="tab = item"
+            >
+              {{ t(`places.tab.${item}`) }}
+            </button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 py-2">
+            <FavoriteControl
+              bar
+              :count="favorites.countOf(place.source, place.id)"
+              :saved="favorites.isSaved(place.source, place.id)"
+              :logged-in="Boolean(favorites.session.value.data)"
+              :session-pending="favorites.session.value.isPending"
+              :busy="favorites.isBusy(place.source, place.id)"
+              @toggle="toggleFavorite"
+            />
+            <button
+              type="button"
+              class="border-line inline-flex min-h-11 items-center rounded-md border bg-white px-4 text-sm font-semibold"
+              @click="sharePlace"
+            >
+              {{ t('places.share') }}
+            </button>
+            <RouterLink
+              to="/plans/new"
+              class="bg-gold text-ink hover:bg-gold-hover inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold"
+            >
+              {{ t('places.planStart') }}
+            </RouterLink>
+            <a
+              :href="directionsUrl"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="bg-ink text-paper hover:bg-ink/90 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold"
+            >
+              {{ t('places.directionsCta') }}
+            </a>
+          </div>
         </div>
-        <h1 class="mt-3 text-[clamp(2rem,4vw,2.5rem)] leading-snug font-semibold tracking-tight">
-          {{ place.name }}
-        </h1>
-        <p v-if="place.address" class="text-muted mt-2 text-base">{{ place.address }}</p>
-        <div class="mt-6 flex flex-wrap gap-2">
-          <FavoriteControl
-            tile
-            :count="favorites.countOf(place.source, place.id)"
-            :saved="favorites.isSaved(place.source, place.id)"
-            :logged-in="Boolean(favorites.session.value.data)"
-            :session-pending="favorites.session.value.isPending"
-            :busy="favorites.isBusy(place.source, place.id)"
-            @toggle="toggleFavorite"
-          />
-          <button
-            type="button"
-            class="border-line inline-flex size-16 flex-col items-center justify-center gap-1 rounded-md border text-xs"
-            @click="sharePlace"
-          >
-            {{ t('places.share') }}
-          </button>
-          <a
-            :href="directionsUrl"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="border-line inline-flex size-16 flex-col items-center justify-center gap-1 rounded-md border text-xs"
-          >
-            {{ t('places.directionsCta') }}
-          </a>
-        </div>
-        <p v-if="copied" class="text-muted mt-2 text-sm" role="status">
+        <p v-if="copied" class="text-muted mx-auto max-w-[1200px] px-6 pb-2 text-sm" role="status">
           {{ t('places.linkCopied') }}
         </p>
+      </div>
 
-        <div class="border-line mt-8 flex gap-1 overflow-x-auto border-b">
-          <button
-            v-for="item in tabs"
-            :key="item"
-            type="button"
-            class="inline-flex min-h-[52px] shrink-0 items-center border-b-[3px] px-4 text-base font-semibold"
-            :class="tab === item ? 'border-gold text-ink' : 'text-muted border-transparent'"
-            @click="tab = item"
-          >
-            {{ t(`places.tab.${item}`) }}
-          </button>
-        </div>
-
-        <div class="mt-8 grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div class="mx-auto max-w-[1200px] px-6 py-10">
+        <div class="grid gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div class="min-w-0">
             <template v-if="tab === 'intro'">
-              <p class="text-base leading-relaxed whitespace-pre-line">
+              <h2 class="text-2xl font-semibold">{{ t('places.tab.intro') }}</h2>
+              <p class="mt-4 max-w-[620px] text-base leading-relaxed whitespace-pre-line">
                 {{ place.description || place.summary || t('places.noIntro') }}
               </p>
-              <div v-if="gallery.length > 1" class="mt-8">
-                <h2 class="text-lg font-semibold">{{ t('places.photos') }}</h2>
-                <div class="mt-3 flex gap-3 overflow-x-auto">
+              <div v-if="gallery.length > 0" class="mt-10">
+                <h2 class="text-2xl font-semibold">{{ t('places.photos') }}</h2>
+                <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
                   <button
                     v-for="(src, index) in gallery"
                     :key="src"
                     type="button"
-                    class="h-44 w-64 shrink-0"
+                    class="bg-line aspect-[4/3] overflow-hidden rounded-md"
                     :aria-label="t('places.openPhoto')"
                     @click="openIndex = index"
                   >
-                    <img :src="src" alt="" class="h-full w-full rounded-md object-cover" />
+                    <img :src="src" alt="" class="h-full w-full object-cover" />
                   </button>
                 </div>
               </div>
-              <section v-if="kind === 'museum' && ongoingExhibitions.length > 0" class="mt-10">
-                <h2 class="text-[30px] font-semibold tracking-tight">
-                  {{ t('home.exhibitionsTitle') }}
-                </h2>
-                <ul class="mt-4 grid gap-4">
-                  <li v-for="item in ongoingExhibitions" :key="item.id">
-                    <ExhibitionCard :exhibition="item" />
-                  </li>
-                </ul>
-              </section>
+            </template>
+            <template v-else-if="tab === 'gallery'">
+              <h2 class="text-2xl font-semibold">{{ t('places.tab.gallery') }}</h2>
+              <p v-if="gallery.length === 0" class="text-muted mt-4 text-sm">
+                {{ t('places.noPhotos') }}
+              </p>
+              <div v-else class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
+                <button
+                  v-for="(src, index) in gallery"
+                  :key="src"
+                  type="button"
+                  class="bg-line aspect-[4/3] overflow-hidden rounded-md"
+                  :aria-label="t('places.openPhoto')"
+                  @click="openIndex = index"
+                >
+                  <img :src="src" alt="" class="h-full w-full object-cover" />
+                </button>
+              </div>
             </template>
             <template v-else-if="tab === 'visit'">
               <h2 class="text-lg font-semibold">{{ t('places.tab.visit') }}</h2>
@@ -593,19 +637,21 @@ watch(
               v-if="place.hours || place.fee || place.tel"
               class="border-line rounded-lg border bg-white p-5"
             >
-              <h2 class="font-semibold">{{ t('places.facts') }}</h2>
-              <p v-if="place.hours" class="mt-3 text-sm whitespace-pre-line">
-                <span class="text-muted block">{{ t('places.hours') }}</span>
-                {{ place.hours }}
+              <h2 class="font-semibold">{{ t('places.hours') }}</h2>
+              <p v-if="place.hours" class="mt-3 text-sm whitespace-pre-line">{{ place.hours }}</p>
+              <p v-if="place.fee" class="text-muted mt-3 text-sm">
+                {{ t('places.fee') }} {{ place.fee }}
               </p>
-              <p v-if="place.fee" class="mt-3 text-sm">
-                <span class="text-muted block">{{ t('places.fee') }}</span>
-                {{ place.fee }}
+              <p v-if="place.tel" class="text-muted mt-2 text-sm">
+                {{ t('places.tel') }} {{ place.tel }}
               </p>
-              <p v-if="place.tel" class="mt-3 text-sm">
-                <span class="text-muted block">{{ t('places.tel') }}</span>
-                {{ place.tel }}
-              </p>
+              <button
+                type="button"
+                class="mt-4 text-sm font-semibold underline underline-offset-4"
+                @click="tab = 'visit'"
+              >
+                {{ t('places.hoursDetail') }}
+              </button>
             </section>
             <section
               v-if="kind === 'site' || place.designations !== undefined"
@@ -626,21 +672,6 @@ watch(
               </ul>
             </section>
           </aside>
-        </div>
-
-        <div class="mt-10 flex flex-wrap gap-3">
-          <RouterLink
-            to="/plans/new"
-            class="bg-gold text-ink hover:bg-gold-hover inline-flex min-h-[52px] items-center rounded-md px-5 text-[17px] font-semibold"
-          >
-            {{ t('places.planStart') }}
-          </RouterLink>
-          <RouterLink
-            to="/plans"
-            class="border-ink inline-flex min-h-[52px] items-center rounded-md border-[1.5px] bg-white px-5 text-[17px] font-semibold"
-          >
-            {{ t('places.planView') }}
-          </RouterLink>
         </div>
       </div>
 
