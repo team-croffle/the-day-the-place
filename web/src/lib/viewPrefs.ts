@@ -6,6 +6,11 @@ import {
 } from '@/lib/fontScale';
 
 export const VIEW_EVENT = 'dayplace-view';
+export const OPEN_VIEW_EVENT = 'dayplace-open-view';
+
+export function requestViewSettings(): void {
+  window.dispatchEvent(new Event(OPEN_VIEW_EVENT));
+}
 
 const CONTRAST_KEY = 'dayplace-contrast';
 const MOTION_KEY = 'dayplace-motion';

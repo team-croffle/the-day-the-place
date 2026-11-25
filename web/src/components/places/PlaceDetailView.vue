@@ -382,7 +382,7 @@ watch(
         </div>
       </section>
 
-      <div class="border-line bg-cream border-b">
+      <div class="border-line border-b bg-white">
         <div class="mx-auto flex max-w-[1200px] flex-wrap items-end justify-between gap-3 px-6">
           <div class="flex gap-1 overflow-x-auto">
             <button

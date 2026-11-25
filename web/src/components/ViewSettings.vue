@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { DEFAULT_LOCALE, SUPPORTED_LOCALES, type SupportedLocale } from '@nest-vue/shared';
-import { computed, ref } from 'vue';
+import { computed, onMounted, onUnmounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { setLocale } from '@/i18n';
@@ -13,6 +13,7 @@ import {
   FONT_CHOICES,
   type FontChoiceId,
   motionReduced,
+  OPEN_VIEW_EVENT,
 } from '@/lib/viewPrefs';
 
 const { t, locale } = useI18n();
@@ -63,6 +64,14 @@ function reset(): void {
 function localeLabel(value: SupportedLocale): string {
   return t(`view.locale.${value}`);
 }
+
+function openFromPage(): void {
+  open.value = true;
+  sync();
+}
+
+onMounted(() => window.addEventListener(OPEN_VIEW_EVENT, openFromPage));
+onUnmounted(() => window.removeEventListener(OPEN_VIEW_EVENT, openFromPage));
 </script>
 
 <template>
