@@ -36,15 +36,15 @@ function search(): void {
 
 <template>
   <form
-    class="bg-paper mx-auto flex max-w-4xl -translate-y-1/2 flex-col gap-2 rounded-md p-2 shadow-md sm:flex-row sm:items-center"
+    class="mx-auto flex max-w-4xl -translate-y-1/2 flex-col gap-2 rounded-lg bg-white p-2 shadow-md sm:flex-row sm:items-center"
     @submit.prevent="search"
   >
-    <select v-model="region" class="border-line bg-paper rounded-sm border px-3 py-2 text-sm">
+    <select v-model="region" class="border-line rounded-md border bg-white px-3 py-2 text-sm">
       <option v-for="chip in MAP_REGION_CHIPS" :key="chip.code" :value="chip.code">
         {{ chip.ko }}
       </option>
     </select>
-    <select v-model="era" class="border-line bg-paper rounded-sm border px-3 py-2 text-sm">
+    <select v-model="era" class="border-line rounded-md border bg-white px-3 py-2 text-sm">
       <option v-for="item in eras" :key="item.id" :value="item.id">
         {{ t(item.key) }}
       </option>
@@ -60,7 +60,7 @@ function search(): void {
     </label>
     <button
       type="submit"
-      class="bg-ink text-paper hover:bg-ink/90 inline-flex items-center justify-center gap-1.5 rounded-sm px-5 py-2 text-sm font-medium"
+      class="bg-ink text-paper hover:bg-ink/90 inline-flex items-center justify-center gap-1.5 rounded-md px-5 py-2 text-sm font-medium"
       :aria-label="t('home.search')"
     >
       <AppIcon name="search" />

@@ -177,159 +177,164 @@ async function removeMember(user: User): Promise<void> {
     {{ t('admin.loading') }}
   </p>
 
-  <section v-else-if="isAdmin" class="mx-auto max-w-7xl px-6 py-12">
-    <p class="text-muted text-xs">
-      <RouterLink to="/" class="hover:text-ink">{{ t('admin.home') }}</RouterLink>
-      <span aria-hidden="true"> › </span>
-      <span>{{ t('nav.adminPage') }}</span>
-    </p>
-    <h1 class="mt-3 text-2xl font-semibold">{{ t('nav.adminPage') }}</h1>
-    <p class="text-muted mt-2 text-sm">{{ t('admin.lead') }}</p>
-
-    <h2 class="mt-10 text-lg font-semibold">{{ t('admin.collectorTitle') }}</h2>
-    <p class="text-muted mt-1 text-sm">{{ t('admin.collectorNote') }}</p>
-    <p v-if="collectorError" class="mt-4 text-sm text-red-700">{{ collectorError }}</p>
-    <div v-else-if="collector" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-      <article class="border-line border bg-white px-4 py-4">
-        <p class="text-muted text-xs">{{ t('admin.museumOr') }}</p>
-        <p class="mt-2 text-2xl font-semibold">
-          {{ t('admin.cursorValue', { n: collector.museumOr }) }}
+  <section v-else-if="isAdmin">
+    <div class="bg-ink text-paper">
+      <div class="mx-auto max-w-7xl px-6 py-12">
+        <p class="text-paper/60 text-xs">
+          <RouterLink to="/" class="hover:text-paper">{{ t('admin.home') }}</RouterLink>
+          <span aria-hidden="true"> / </span>
+          <span>{{ t('nav.adminPage') }}</span>
         </p>
-      </article>
-      <article class="border-line border bg-white px-4 py-4">
-        <p class="text-muted text-xs">{{ t('admin.museumnews') }}</p>
-        <p class="mt-2 text-2xl font-semibold">
-          {{ t('admin.cursorValue', { n: collector.museumnews }) }}
-        </p>
-      </article>
-      <article class="border-line border bg-white px-4 py-4">
-        <p class="text-muted text-xs">{{ t('admin.pendingCount') }}</p>
-        <p class="mt-2 text-2xl font-semibold">
-          {{ t('admin.countValue', { n: collector.pendingCount }) }}
-        </p>
-      </article>
-      <article class="border-line border bg-white px-4 py-4">
-        <p class="text-muted text-xs">{{ t('admin.exhibitionCount') }}</p>
-        <p class="mt-2 text-2xl font-semibold">
-          {{ t('admin.countValue', { n: collector.exhibitionCount }) }}
-        </p>
-      </article>
+        <h1 class="mt-4 text-3xl font-semibold">{{ t('nav.adminPage') }}</h1>
+        <p class="text-paper/80 mt-3 max-w-xl text-sm">{{ t('admin.lead') }}</p>
+      </div>
     </div>
+    <div class="mx-auto max-w-7xl px-6 py-12">
+      <h2 class="text-lg font-semibold">{{ t('admin.collectorTitle') }}</h2>
+      <p class="text-muted mt-1 text-sm">{{ t('admin.collectorNote') }}</p>
+      <p v-if="collectorError" class="mt-4 text-sm text-red-700">{{ collectorError }}</p>
+      <div v-else-if="collector" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <article class="border-line border bg-white px-4 py-4">
+          <p class="text-muted text-xs">{{ t('admin.museumOr') }}</p>
+          <p class="mt-2 text-2xl font-semibold">
+            {{ t('admin.cursorValue', { n: collector.museumOr }) }}
+          </p>
+        </article>
+        <article class="border-line border bg-white px-4 py-4">
+          <p class="text-muted text-xs">{{ t('admin.museumnews') }}</p>
+          <p class="mt-2 text-2xl font-semibold">
+            {{ t('admin.cursorValue', { n: collector.museumnews }) }}
+          </p>
+        </article>
+        <article class="border-line border bg-white px-4 py-4">
+          <p class="text-muted text-xs">{{ t('admin.pendingCount') }}</p>
+          <p class="mt-2 text-2xl font-semibold">
+            {{ t('admin.countValue', { n: collector.pendingCount }) }}
+          </p>
+        </article>
+        <article class="border-line border bg-white px-4 py-4">
+          <p class="text-muted text-xs">{{ t('admin.exhibitionCount') }}</p>
+          <p class="mt-2 text-2xl font-semibold">
+            {{ t('admin.countValue', { n: collector.exhibitionCount }) }}
+          </p>
+        </article>
+      </div>
 
-    <h2 class="mt-12 text-lg font-semibold">{{ t('admin.membersTitle') }}</h2>
-    <p class="text-muted mt-1 text-sm">{{ t('admin.membersNote') }}</p>
-    <p v-if="actionError" class="mt-4 text-sm text-red-700">{{ actionError }}</p>
-    <p v-if="membersError" class="mt-4 text-sm text-red-700">{{ membersError }}</p>
-    <p v-else-if="members && members.items.length === 0" class="text-muted mt-4 text-sm">
-      {{ t('admin.empty') }}
-    </p>
-    <div v-else-if="members" class="border-line mt-4 overflow-x-auto border bg-white">
-      <table class="w-full min-w-[40rem] text-left text-sm">
-        <thead class="text-muted border-line border-b text-xs">
-          <tr>
-            <th class="px-4 py-3 font-medium">{{ t('admin.name') }}</th>
-            <th class="px-4 py-3 font-medium">{{ t('admin.email') }}</th>
-            <th class="px-4 py-3 font-medium">{{ t('admin.role') }}</th>
-            <th class="px-4 py-3 font-medium">{{ t('admin.joined') }}</th>
-            <th class="px-4 py-3 font-medium">{{ t('admin.actions') }}</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr
-            v-for="user in members.items"
-            :key="user.id"
-            class="border-line border-b last:border-b-0"
-          >
-            <td class="px-4 py-3">
-              <form class="flex items-center gap-2" @submit.prevent="saveName(user)">
-                <input
-                  v-model="names[user.id]"
-                  type="text"
-                  required
-                  maxlength="60"
-                  class="border-line focus:border-ink w-full min-w-32 rounded-sm border bg-white px-2 py-1.5 outline-none"
-                  :disabled="busyId === user.id"
-                  :aria-label="t('admin.name')"
-                />
-                <button
-                  type="submit"
-                  class="text-ink shrink-0 text-xs underline disabled:opacity-40"
-                  :disabled="busyId === user.id || (names[user.id] ?? '').trim() === user.name"
-                >
-                  {{ t('admin.saveName') }}
-                </button>
-              </form>
-            </td>
-            <td class="text-muted px-4 py-3">{{ user.email }}</td>
-            <td class="px-4 py-3">
-              <select
-                class="border-line focus:border-ink rounded-sm border bg-white px-2 py-1.5 outline-none disabled:opacity-60"
-                :value="user.role"
-                :disabled="user.id === currentId || busyId === user.id"
-                :aria-label="t('admin.role')"
-                @change="onRole(user, $event)"
-              >
-                <option v-for="role in USER_ROLES" :key="role" :value="role">
-                  {{ role === 'admin' ? t('admin.roleAdmin') : t('admin.roleMember') }}
-                </option>
-              </select>
-            </td>
-            <td class="text-muted px-4 py-3 whitespace-nowrap">
-              {{ formatJoined(user.createdAt) }}
-            </td>
-            <td class="px-4 py-3">
-              <template v-if="user.id !== currentId">
-                <button
-                  v-if="pendingDeleteId !== user.id"
-                  type="button"
-                  class="text-xs text-red-700 underline disabled:opacity-40"
-                  :disabled="busyId === user.id"
-                  @click="pendingDeleteId = user.id"
-                >
-                  {{ t('admin.delete') }}
-                </button>
-                <span v-else class="flex items-center gap-2">
+      <h2 class="mt-12 text-lg font-semibold">{{ t('admin.membersTitle') }}</h2>
+      <p class="text-muted mt-1 text-sm">{{ t('admin.membersNote') }}</p>
+      <p v-if="actionError" class="mt-4 text-sm text-red-700">{{ actionError }}</p>
+      <p v-if="membersError" class="mt-4 text-sm text-red-700">{{ membersError }}</p>
+      <p v-else-if="members && members.items.length === 0" class="text-muted mt-4 text-sm">
+        {{ t('admin.empty') }}
+      </p>
+      <div v-else-if="members" class="border-line mt-4 overflow-x-auto border bg-white">
+        <table class="w-full min-w-[40rem] text-left text-sm">
+          <thead class="text-muted border-line border-b text-xs">
+            <tr>
+              <th class="px-4 py-3 font-medium">{{ t('admin.name') }}</th>
+              <th class="px-4 py-3 font-medium">{{ t('admin.email') }}</th>
+              <th class="px-4 py-3 font-medium">{{ t('admin.role') }}</th>
+              <th class="px-4 py-3 font-medium">{{ t('admin.joined') }}</th>
+              <th class="px-4 py-3 font-medium">{{ t('admin.actions') }}</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr
+              v-for="user in members.items"
+              :key="user.id"
+              class="border-line border-b last:border-b-0"
+            >
+              <td class="px-4 py-3">
+                <form class="flex items-center gap-2" @submit.prevent="saveName(user)">
+                  <input
+                    v-model="names[user.id]"
+                    type="text"
+                    required
+                    maxlength="60"
+                    class="border-line focus:border-ink w-full min-w-32 rounded-sm border bg-white px-2 py-1.5 outline-none"
+                    :disabled="busyId === user.id"
+                    :aria-label="t('admin.name')"
+                  />
                   <button
+                    type="submit"
+                    class="text-ink shrink-0 text-xs underline disabled:opacity-40"
+                    :disabled="busyId === user.id || (names[user.id] ?? '').trim() === user.name"
+                  >
+                    {{ t('admin.saveName') }}
+                  </button>
+                </form>
+              </td>
+              <td class="text-muted px-4 py-3">{{ user.email }}</td>
+              <td class="px-4 py-3">
+                <select
+                  class="border-line focus:border-ink rounded-sm border bg-white px-2 py-1.5 outline-none disabled:opacity-60"
+                  :value="user.role"
+                  :disabled="user.id === currentId || busyId === user.id"
+                  :aria-label="t('admin.role')"
+                  @change="onRole(user, $event)"
+                >
+                  <option v-for="role in USER_ROLES" :key="role" :value="role">
+                    {{ role === 'admin' ? t('admin.roleAdmin') : t('admin.roleMember') }}
+                  </option>
+                </select>
+              </td>
+              <td class="text-muted px-4 py-3 whitespace-nowrap">
+                {{ formatJoined(user.createdAt) }}
+              </td>
+              <td class="px-4 py-3">
+                <template v-if="user.id !== currentId">
+                  <button
+                    v-if="pendingDeleteId !== user.id"
                     type="button"
                     class="text-xs text-red-700 underline disabled:opacity-40"
                     :disabled="busyId === user.id"
-                    @click="removeMember(user)"
+                    @click="pendingDeleteId = user.id"
                   >
-                    {{ t('admin.confirmDelete') }}
+                    {{ t('admin.delete') }}
                   </button>
-                  <button
-                    type="button"
-                    class="text-muted text-xs underline"
-                    @click="pendingDeleteId = null"
-                  >
-                    {{ t('admin.cancel') }}
-                  </button>
-                </span>
-              </template>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-    </div>
+                  <span v-else class="flex items-center gap-2">
+                    <button
+                      type="button"
+                      class="text-xs text-red-700 underline disabled:opacity-40"
+                      :disabled="busyId === user.id"
+                      @click="removeMember(user)"
+                    >
+                      {{ t('admin.confirmDelete') }}
+                    </button>
+                    <button
+                      type="button"
+                      class="text-muted text-xs underline"
+                      @click="pendingDeleteId = null"
+                    >
+                      {{ t('admin.cancel') }}
+                    </button>
+                  </span>
+                </template>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
-    <div v-if="members && members.totalPages > 1" class="mt-4 flex items-center gap-3 text-sm">
-      <button
-        type="button"
-        class="border-line rounded-sm border px-3 py-1.5 disabled:opacity-40"
-        :disabled="page <= 1 || loading"
-        @click="page -= 1"
-      >
-        {{ t('admin.prev') }}
-      </button>
-      <span class="text-muted">{{ t('admin.page', { page, total: members.totalPages }) }}</span>
-      <button
-        type="button"
-        class="border-line rounded-sm border px-3 py-1.5 disabled:opacity-40"
-        :disabled="page >= members.totalPages || loading"
-        @click="page += 1"
-      >
-        {{ t('admin.next') }}
-      </button>
+      <div v-if="members && members.totalPages > 1" class="mt-4 flex items-center gap-3 text-sm">
+        <button
+          type="button"
+          class="border-line rounded-sm border px-3 py-1.5 disabled:opacity-40"
+          :disabled="page <= 1 || loading"
+          @click="page -= 1"
+        >
+          {{ t('admin.prev') }}
+        </button>
+        <span class="text-muted">{{ t('admin.page', { page, total: members.totalPages }) }}</span>
+        <button
+          type="button"
+          class="border-line rounded-sm border px-3 py-1.5 disabled:opacity-40"
+          :disabled="page >= members.totalPages || loading"
+          @click="page += 1"
+        >
+          {{ t('admin.next') }}
+        </button>
+      </div>
     </div>
   </section>
 </template>

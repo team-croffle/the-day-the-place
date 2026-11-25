@@ -3,6 +3,7 @@ import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRouter } from 'vue-router';
 
+import AuthShell from '@/components/AuthShell.vue';
 import { authClient, authErrorCode } from '@/lib/authClient';
 
 const { t } = useI18n();
@@ -54,29 +55,18 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section class="mx-auto max-w-md px-6 py-16">
-    <h1 class="text-2xl font-semibold">{{ t('auth.signupHeading') }}</h1>
+  <AuthShell>
+    <p class="text-muted text-xs">{{ t('auth.signupHeading') }}</p>
+    <h1 class="mt-2 text-3xl font-semibold">{{ t('auth.signupTitle') }}</h1>
     <p v-if="sent" class="mt-8 text-sm">{{ t('auth.checkEmail') }}</p>
     <form v-else class="mt-8 space-y-4" @submit.prevent="submit">
       <label class="block text-sm">
         <span>{{ t('auth.name') }}</span>
-        <input
-          v-model="name"
-          type="text"
-          required
-          autocomplete="name"
-          class="border-line placeholder:text-muted focus:border-ink mt-1 w-full rounded-sm border bg-white px-3 py-2 text-sm outline-none"
-        />
+        <input v-model="name" type="text" required autocomplete="name" class="field" />
       </label>
       <label class="block text-sm">
         <span>{{ t('auth.email') }}</span>
-        <input
-          v-model="email"
-          type="email"
-          required
-          autocomplete="email"
-          class="border-line placeholder:text-muted focus:border-ink mt-1 w-full rounded-sm border bg-white px-3 py-2 text-sm outline-none"
-        />
+        <input v-model="email" type="email" required autocomplete="email" class="field" />
       </label>
       <label class="block text-sm">
         <span>{{ t('auth.password') }}</span>
@@ -86,7 +76,7 @@ async function submit(): Promise<void> {
           required
           minlength="8"
           autocomplete="new-password"
-          class="border-line placeholder:text-muted focus:border-ink mt-1 w-full rounded-sm border bg-white px-3 py-2 text-sm outline-none"
+          class="field"
         />
       </label>
       <label class="block text-sm">
@@ -97,16 +87,12 @@ async function submit(): Promise<void> {
           required
           minlength="8"
           autocomplete="new-password"
-          class="border-line placeholder:text-muted focus:border-ink mt-1 w-full rounded-sm border bg-white px-3 py-2 text-sm outline-none"
+          class="field"
         />
       </label>
       <p class="text-muted text-xs">{{ t('auth.passwordHint') }}</p>
       <p v-if="errorKey" class="text-sm text-red-700">{{ t(errorKey) }}</p>
-      <button
-        type="submit"
-        class="bg-gold text-ink hover:bg-gold-hover w-full rounded-sm px-3 py-2 text-sm font-medium disabled:opacity-60"
-        :disabled="pending"
-      >
+      <button type="submit" class="btn-ink w-full" :disabled="pending">
         {{ pending ? t('auth.pending') : t('auth.signupSubmit') }}
       </button>
     </form>
@@ -114,5 +100,5 @@ async function submit(): Promise<void> {
       {{ t('auth.hasAccount') }}
       <RouterLink to="/login" class="text-ink underline">{{ t('nav.login') }}</RouterLink>
     </p>
-  </section>
+  </AuthShell>
 </template>

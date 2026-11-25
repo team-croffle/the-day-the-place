@@ -10,11 +10,13 @@ const explore = [
   { to: '/exhibitions', key: 'footer.exhibitions' },
   { to: '/#eras', key: 'footer.eras' },
 ] as const;
+
+const together = ['footer.plan', 'footer.shared'] as const;
 </script>
 
 <template>
   <footer class="border-line bg-paper text-muted border-t text-sm">
-    <div class="mx-auto grid max-w-7xl gap-10 px-6 py-12 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mx-auto grid max-w-7xl gap-10 px-6 py-12 sm:grid-cols-3">
       <div>
         <p class="text-ink font-semibold">{{ t('app.title') }}</p>
         <p class="mt-3 max-w-xs leading-relaxed">{{ t('footer.blurb') }}</p>
@@ -28,9 +30,9 @@ const explore = [
         </ul>
       </div>
       <div>
-        <p class="text-ink mb-3 font-medium">{{ t('footer.service') }}</p>
+        <p class="text-ink mb-3 font-medium">{{ t('footer.together') }}</p>
         <ul class="space-y-2">
-          <li>{{ t('footer.serviceSoon') }}</li>
+          <li v-for="key in together" :key="key">{{ t(key) }}</li>
         </ul>
       </div>
       <div>

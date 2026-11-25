@@ -18,7 +18,7 @@ const current = computed({
     <span class="sr-only">{{ t('locale.label') }}</span>
     <select
       v-model="current"
-      class="border-paper/30 text-paper rounded-sm border bg-transparent px-2 py-1"
+      class="border-line text-ink w-full rounded-md border bg-white px-2 py-1"
     >
       <option v-for="value in SUPPORTED_LOCALES" :key="value" :value="value" class="text-ink">
         {{ value.toUpperCase() }}

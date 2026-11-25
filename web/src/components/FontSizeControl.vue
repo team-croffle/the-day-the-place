@@ -16,10 +16,10 @@ function choose(next: FontStep): void {
 </script>
 
 <template>
-  <div class="border-paper/30 flex items-center rounded-sm border">
+  <div class="border-line flex items-center rounded-md border">
     <button
       type="button"
-      class="text-paper hover:text-gold px-1.5 py-1 text-xs disabled:opacity-40"
+      class="text-ink hover:text-gold px-2 py-1 text-xs disabled:opacity-40"
       :disabled="index <= 0"
       :aria-label="t('font.decrease')"
       @click="choose(steps[index - 1]!)"
@@ -28,7 +28,7 @@ function choose(next: FontStep): void {
     </button>
     <button
       type="button"
-      class="text-paper hover:text-gold border-paper/30 border-l px-1.5 py-1 text-sm disabled:opacity-40"
+      class="text-ink hover:text-gold border-line border-l px-2 py-1 text-sm disabled:opacity-40"
       :disabled="index >= steps.length - 1"
       :aria-label="t('font.increase')"
       @click="choose(steps[index + 1]!)"

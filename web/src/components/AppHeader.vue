@@ -4,8 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 
 import AppIcon from '@/components/AppIcon.vue';
-import FontSizeControl from '@/components/FontSizeControl.vue';
-import LocaleSwitcher from '@/components/LocaleSwitcher.vue';
+import ViewSettings from '@/components/ViewSettings.vue';
 import { PRIMARY_NAV } from '@/constants/nav';
 import { authClient } from '@/lib/authClient';
 
@@ -35,8 +34,8 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' {
 
 <template>
   <header class="bg-ink text-paper sticky top-0 z-40">
-    <div class="mx-auto flex h-16 max-w-7xl items-center gap-8 px-6">
-      <RouterLink to="/" class="text-paper flex shrink-0 items-center gap-2">
+    <div class="mx-auto flex h-16 max-w-7xl items-stretch gap-8 px-6">
+      <RouterLink to="/" class="text-paper flex shrink-0 items-center gap-2 self-center">
         <span class="text-gold" aria-hidden="true">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
             <path
@@ -52,23 +51,22 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' {
         </span>
       </RouterLink>
 
-      <nav class="flex flex-1 items-center gap-3 text-sm md:gap-6">
+      <nav class="flex flex-1 items-stretch gap-3 text-sm md:gap-6">
         <RouterLink
           v-for="item in PRIMARY_NAV"
           :key="item.to"
           :to="item.to"
-          class="text-paper/80 hover:text-paper inline-flex items-center gap-1.5 border-b-2 border-transparent py-1"
+          class="text-paper/85 hover:text-paper inline-flex items-center gap-1.5 border-b-2 border-transparent"
           active-class="!border-gold !text-gold"
           :aria-label="t(item.key)"
         >
-          <AppIcon :name="navIcon(item.to)" />
+          <AppIcon class="md:hidden" :name="navIcon(item.to)" />
           <span class="hidden md:inline">{{ t(item.key) }}</span>
         </RouterLink>
       </nav>
 
-      <div class="flex items-center gap-3">
-        <FontSizeControl />
-        <LocaleSwitcher />
+      <div class="flex items-center gap-3 self-center">
+        <ViewSettings />
         <template v-if="!session.isPending && session.data">
           <div v-if="isAdmin" class="account-menu">
             <span
@@ -119,15 +117,15 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' {
             class="text-paper hover:text-gold inline-flex items-center gap-1.5 text-sm"
             :aria-label="t('nav.login')"
           >
-            <AppIcon name="login" />
+            <AppIcon class="sm:hidden" name="login" />
             <span class="hidden sm:inline">{{ t('nav.login') }}</span>
           </RouterLink>
           <RouterLink
             to="/signup"
-            class="bg-gold text-ink hover:bg-gold-hover inline-flex items-center gap-1.5 rounded-sm px-3 py-1.5 text-sm font-medium"
+            class="bg-gold text-ink hover:bg-gold-hover inline-flex items-center gap-1.5 rounded-md px-3.5 py-1.5 text-sm font-medium"
             :aria-label="t('nav.signup')"
           >
-            <AppIcon name="signup" />
+            <AppIcon class="sm:hidden" name="signup" />
             <span class="hidden sm:inline">{{ t('nav.signup') }}</span>
           </RouterLink>
         </template>
