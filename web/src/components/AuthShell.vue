@@ -24,14 +24,14 @@ onMounted(async () => {
     <aside class="stripe-dark text-paper hidden flex-col justify-center px-12 py-16 lg:flex">
       <p class="text-gold text-xs tracking-[0.18em] uppercase">{{ t('app.tagline') }}</p>
       <h2 class="mt-6 max-w-md text-3xl leading-snug font-semibold">{{ t('auth.panelTitle') }}</h2>
-      <div class="mt-10 flex h-[32rem] w-full max-w-xl items-end gap-4">
+      <div class="mt-8 flex h-[28rem] w-full max-w-xl items-start gap-4">
         <template v-if="shown.length > 0">
           <img
             v-for="item in shown"
             :key="item.id"
             :src="item.imageUrl!"
             :alt="item.title"
-            class="h-full w-0 flex-1 object-contain object-bottom"
+            class="h-full w-0 flex-1 object-contain object-top"
           />
         </template>
         <div v-else class="h-full w-full rounded-md border border-white/10 bg-black/25"></div>
