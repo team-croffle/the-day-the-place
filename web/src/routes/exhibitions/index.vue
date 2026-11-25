@@ -79,21 +79,22 @@ const upcomingTotal = computed(
     </section>
 
     <div class="mx-auto max-w-7xl px-6 pb-16">
-      <div class="border-line bg-paper -mt-8 rounded-sm border p-4 shadow-sm">
+      <div class="-mt-8 rounded-lg bg-white p-4 shadow-sm">
         <label class="sr-only" for="exhibition-search">{{ t('home.search') }}</label>
         <input
           id="exhibition-search"
           v-model="q"
           type="search"
-          class="border-line placeholder:text-muted focus:border-ink w-full rounded-sm border bg-white px-3 py-2 text-sm outline-none"
+          class="field"
           :placeholder="t('exhibitions.searchPlaceholder')"
         />
-        <div class="mt-3 flex flex-wrap gap-1">
+        <p class="text-muted mt-3 text-xs">{{ t('exhibitions.filterStatus') }}</p>
+        <div class="mt-1.5 flex flex-wrap gap-1.5">
           <button
             v-for="item in statuses"
             :key="item || 'all'"
             type="button"
-            class="rounded-sm px-2 py-1 text-xs"
+            class="rounded-full px-3 py-1 text-xs"
             :class="
               status === item
                 ? 'bg-ink text-paper'
@@ -105,12 +106,13 @@ const upcomingTotal = computed(
             {{ item === '' ? t('exhibitions.statusAll') : t(`exhibitions.status.${item}`) }}
           </button>
         </div>
-        <div class="mt-2 flex flex-wrap gap-1">
+        <p class="text-muted mt-3 text-xs">{{ t('map.regionLabel') }}</p>
+        <div class="mt-1.5 flex flex-wrap gap-1.5">
           <button
             v-for="chip in MAP_REGION_CHIPS"
             :key="chip.code"
             type="button"
-            class="rounded-sm px-2 py-1 text-xs"
+            class="rounded-full px-3 py-1 text-xs"
             :class="
               region === chip.code
                 ? 'bg-ink text-paper'
@@ -147,7 +149,7 @@ const upcomingTotal = computed(
             <span class="text-muted text-sm font-normal">{{ ongoing.length }}</span>
           </h2>
           <ExhibitionCard class="mt-4" :exhibition="ongoing[0]!" featured />
-          <ul v-if="ongoing.length > 1" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul v-if="ongoing.length > 1" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <li v-for="item in ongoing.slice(1)" :key="item.id">
               <ExhibitionCard :exhibition="item" />
             </li>
@@ -160,7 +162,7 @@ const upcomingTotal = computed(
             <span class="text-muted text-sm font-normal">{{ upcoming.length }}</span>
           </h2>
           <ExhibitionCard class="mt-4" :exhibition="upcoming[0]!" featured />
-          <ul v-if="upcoming.length > 1" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul v-if="upcoming.length > 1" class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <li v-for="item in upcoming.slice(1)" :key="item.id">
               <ExhibitionCard :exhibition="item" />
             </li>

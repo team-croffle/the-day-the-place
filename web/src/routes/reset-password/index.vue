@@ -3,6 +3,7 @@ import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute } from 'vue-router';
 
+import AuthShell from '@/components/AuthShell.vue';
 import { authClient, authErrorCode } from '@/lib/authClient';
 
 const { t } = useI18n();
@@ -41,8 +42,9 @@ async function submit(): Promise<void> {
 </script>
 
 <template>
-  <section class="mx-auto max-w-md px-6 py-16">
-    <h1 class="text-2xl font-semibold">{{ t('auth.resetHeading') }}</h1>
+  <AuthShell>
+    <p class="text-muted text-xs">{{ t('auth.resetHeading') }}</p>
+    <h1 class="mt-2 text-3xl font-semibold">{{ t('auth.resetTitle') }}</h1>
     <p v-if="done" class="mt-8 text-sm">
       {{ t('auth.resetDone') }}
       <RouterLink to="/login" class="text-ink underline">{{ t('nav.login') }}</RouterLink>
@@ -57,7 +59,7 @@ async function submit(): Promise<void> {
           required
           minlength="8"
           autocomplete="new-password"
-          class="border-line placeholder:text-muted focus:border-ink mt-1 w-full rounded-sm border bg-white px-3 py-2 text-sm outline-none"
+          class="field"
         />
       </label>
       <label class="block text-sm">
@@ -68,17 +70,13 @@ async function submit(): Promise<void> {
           required
           minlength="8"
           autocomplete="new-password"
-          class="border-line placeholder:text-muted focus:border-ink mt-1 w-full rounded-sm border bg-white px-3 py-2 text-sm outline-none"
+          class="field"
         />
       </label>
       <p v-if="errorKey" class="text-sm text-red-700">{{ t(errorKey) }}</p>
-      <button
-        type="submit"
-        class="bg-gold text-ink hover:bg-gold-hover w-full rounded-sm px-3 py-2 text-sm font-medium disabled:opacity-60"
-        :disabled="pending"
-      >
+      <button type="submit" class="btn-ink w-full" :disabled="pending">
         {{ pending ? t('auth.pending') : t('auth.resetSubmit') }}
       </button>
     </form>
-  </section>
+  </AuthShell>
 </template>

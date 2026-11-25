@@ -28,9 +28,11 @@ const kindText = computed(
 </script>
 
 <template>
-  <article class="border-line bg-paper hover:border-ink/30 overflow-hidden rounded-sm border">
+  <article
+    class="hover:border-ink/20 overflow-hidden rounded-lg border border-transparent bg-white shadow-sm"
+  >
     <RouterLink :to="placeDetailPath(place.kind, place.id)" class="block">
-      <span class="bg-line relative block h-44 overflow-hidden">
+      <span class="stripe-light relative block h-44 overflow-hidden">
         <img
           v-if="place.image"
           :src="place.image"

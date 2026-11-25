@@ -126,7 +126,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <aside class="border-line bg-paper flex h-full w-80 max-w-[85vw] shrink-0 flex-col border-r">
+  <aside class="border-line bg-cream flex h-full w-80 max-w-[85vw] shrink-0 flex-col border-r">
     <div class="border-line shrink-0 space-y-3 border-b px-4 py-4">
       <p class="text-muted text-[11px] tracking-wide">{{ t('map.exploreEyebrow') }}</p>
       <h1 class="text-xl font-semibold tracking-tight">{{ t('map.exploreTitle') }}</h1>
@@ -136,14 +136,14 @@ onBeforeUnmount(() => {
         id="map-search"
         v-model="query"
         type="search"
-        class="border-line placeholder:text-muted focus:border-ink w-full rounded-sm border bg-white px-3 py-2 text-sm outline-none"
+        class="border-line placeholder:text-muted focus:border-ink w-full rounded-md border bg-white px-3 py-2 text-sm outline-none"
         :placeholder="t('map.searchPlaceholder')"
       />
 
       <div class="grid grid-cols-2 gap-1">
         <button
           type="button"
-          class="rounded-sm border px-2 py-2 text-sm font-medium"
+          class="rounded-md border px-2 py-2 text-sm font-medium"
           :class="kinds.museum ? 'border-ink bg-ink text-paper' : 'border-line text-muted bg-white'"
           :aria-pressed="kinds.museum"
           @click="toggleKind('museum')"
@@ -152,8 +152,8 @@ onBeforeUnmount(() => {
         </button>
         <button
           type="button"
-          class="rounded-sm border px-2 py-2 text-sm font-medium"
-          :class="kinds.site ? 'border-site bg-site text-paper' : 'border-line text-muted bg-white'"
+          class="rounded-md border px-2 py-2 text-sm font-medium"
+          :class="kinds.site ? 'border-ink bg-ink text-paper' : 'border-line text-muted bg-white'"
           :aria-pressed="kinds.site"
           @click="toggleKind('site')"
         >
@@ -168,7 +168,7 @@ onBeforeUnmount(() => {
             v-for="chip in MAP_REGION_CHIPS"
             :key="chip.code"
             type="button"
-            class="rounded-sm px-2 py-1 text-xs"
+            class="rounded-full px-2.5 py-1 text-xs"
             :class="
               region === chip.code
                 ? 'bg-ink text-paper'

@@ -115,17 +115,17 @@ const eraTabs = [
   'home.eraModern',
 ] as const;
 const eras = [
-  { id: 'three', key: 'home.eraThree', years: 'BC 57 – 668' },
-  { id: 'goryeo', key: 'home.eraGoryeo', years: '918 – 1392' },
-  { id: 'joseon', key: 'home.eraJoseon', years: '1392 – 1897' },
-  { id: 'modern', key: 'home.eraModern', years: '1897 –' },
+  { id: 'three', key: 'home.eraThree', years: 'BC 57 – 668', tone: 'bg-ink text-paper' },
+  { id: 'goryeo', key: 'home.eraGoryeo', years: '918 – 1392', tone: 'bg-bronze text-paper' },
+  { id: 'joseon', key: 'home.eraJoseon', years: '1392 – 1897', tone: 'bg-gold text-ink' },
+  { id: 'modern', key: 'home.eraModern', years: '1897 –', tone: 'bg-[#2a241e] text-paper' },
 ] as const;
 </script>
 
 <template>
   <div>
     <section
-      class="bg-ink text-paper relative overflow-hidden"
+      class="stripe-dark text-paper relative overflow-hidden"
       :class="expanded ? 'min-h-[28rem]' : 'h-[28rem]'"
       @pointerenter="holdHero"
       @pointerleave="releaseHero"
@@ -190,7 +190,7 @@ const eras = [
         <div class="mt-6 flex flex-wrap items-center gap-3">
           <RouterLink
             :to="featured ? `/exhibitions/${featured.id}` : '/exhibitions'"
-            class="bg-gold text-ink hover:bg-gold-hover inline-flex w-fit rounded-sm px-4 py-2 text-sm font-medium"
+            class="bg-gold text-ink hover:bg-gold-hover inline-flex w-fit rounded-md px-4 py-2 text-sm font-medium"
           >
             {{ featured ? t('exhibitions.readMore') : t('home.heroCta') }}
           </RouterLink>
@@ -286,9 +286,9 @@ const eras = [
           </span>
         </div>
         <ul class="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <li v-for="n in siteSlots" :key="n" class="bg-paper/10 overflow-hidden rounded-md">
-            <div class="bg-paper/10 h-36" />
-            <p class="p-3 text-sm">{{ t('home.placeholderTitle') }}</p>
+          <li v-for="n in siteSlots" :key="n" class="overflow-hidden rounded-md">
+            <div class="stripe-dark h-36 border border-white/10" />
+            <p class="text-paper/80 p-3 text-sm">{{ t('home.placeholderTitle') }}</p>
           </li>
         </ul>
       </div>
@@ -298,9 +298,9 @@ const eras = [
       <p class="text-muted text-xs tracking-widest uppercase">{{ t('home.erasEyebrow') }}</p>
       <h2 class="mt-1 text-2xl font-semibold">{{ t('home.erasTitle') }}</h2>
       <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <li v-for="era in eras" :key="era.id" class="bg-ink text-paper overflow-hidden rounded-md">
-          <div class="from-ink to-gold/20 flex h-52 flex-col justify-end bg-linear-to-t p-5">
-            <p class="text-gold text-xs">{{ era.years }}</p>
+        <li v-for="era in eras" :key="era.id" class="overflow-hidden rounded-md" :class="era.tone">
+          <div class="flex h-52 flex-col justify-end p-5">
+            <p class="text-xs opacity-80">{{ era.years }}</p>
             <p class="text-lg font-semibold">{{ t(era.key) }}</p>
           </div>
         </li>

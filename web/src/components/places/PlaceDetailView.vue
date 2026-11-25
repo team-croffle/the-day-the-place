@@ -270,7 +270,7 @@ watch(
       </RouterLink>
     </div>
     <template v-else-if="place">
-      <section class="bg-ink text-paper relative min-h-72">
+      <section class="text-paper relative min-h-72" :class="place.image ? 'bg-ink' : 'stripe-dark'">
         <img
           v-if="place.image"
           :src="place.image"

@@ -34,7 +34,7 @@ const kindText = computed(() => kindLabel(props.place.kind));
 
 <template>
   <aside class="border-line bg-paper flex h-full w-80 min-w-80 shrink-0 flex-col border-l">
-    <div class="bg-line relative h-48 shrink-0 overflow-hidden">
+    <div class="stripe-light relative h-48 shrink-0 overflow-hidden">
       <img
         v-if="place.image"
         :src="place.image"
@@ -72,7 +72,7 @@ const kindText = computed(() => kindLabel(props.place.kind));
         />
         <RouterLink
           :to="placeDetailPath(place.kind, place.id)"
-          class="bg-gold text-ink hover:bg-gold-hover inline-flex rounded-sm px-3 py-1.5 text-sm"
+          class="bg-ink text-paper hover:bg-ink/90 inline-flex rounded-md px-3 py-1.5 text-sm"
         >
           {{ t('places.detailCta') }}
         </RouterLink>

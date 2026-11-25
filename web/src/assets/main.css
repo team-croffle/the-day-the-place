@@ -8,12 +8,43 @@
   --color-paper: #faf7f2;
   --color-gold: #c4a574;
   --color-gold-hover: #b08950;
+  --color-bronze: #6e5433;
   --color-site: #a0713a;
   --color-muted: #6b6560;
   --color-line: #e7e0d4;
 }
 
 @layer components {
+  .stripe-dark {
+    background-color: #1c1917;
+    background-image: repeating-linear-gradient(
+      -28deg,
+      transparent,
+      transparent 10px,
+      rgb(255 255 255 / 7%) 10px,
+      rgb(255 255 255 / 7%) 11px
+    );
+  }
+
+  .stripe-light {
+    background-color: #efe6d6;
+    background-image: repeating-linear-gradient(
+      -28deg,
+      transparent,
+      transparent 10px,
+      rgb(28 25 23 / 6%) 10px,
+      rgb(28 25 23 / 6%) 11px
+    );
+  }
+
+  .field {
+    @apply border-line placeholder:text-muted focus:border-ink mt-1 w-full rounded-md border bg-white px-3 py-2.5 text-sm outline-none;
+  }
+
+  .btn-ink {
+    @apply bg-ink text-paper hover:bg-ink/90 inline-flex items-center justify-center rounded-md px-4 py-2.5 text-sm font-medium disabled:opacity-60;
+  }
+
   .map-preview-shell {
     width: min(20rem, 85vw);
   }

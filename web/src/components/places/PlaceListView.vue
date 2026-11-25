@@ -51,21 +51,22 @@ const totalPages = computed(() => result.value?.totalPages ?? 0);
     </section>
 
     <div class="mx-auto max-w-7xl px-6 pb-16">
-      <div class="border-line bg-paper -mt-8 rounded-sm border p-4 shadow-sm">
+      <div class="-mt-8 rounded-lg border border-transparent bg-white p-4 shadow-sm">
         <label class="sr-only" :for="`${kind}-search`">{{ t('places.search') }}</label>
         <input
           :id="`${kind}-search`"
           v-model="q"
           type="search"
-          class="border-line placeholder:text-muted focus:border-ink w-full rounded-sm border bg-white px-3 py-2 text-sm outline-none"
+          class="field"
           :placeholder="t('places.searchPlaceholder')"
         />
-        <div class="mt-3 flex flex-wrap gap-1">
+        <p class="text-muted mt-3 text-xs">{{ t('map.regionLabel') }}</p>
+        <div class="mt-1.5 flex flex-wrap gap-1.5">
           <button
             v-for="chip in MAP_REGION_CHIPS"
             :key="chip.code"
             type="button"
-            class="rounded-sm px-2 py-1 text-xs"
+            class="rounded-full px-3 py-1 text-xs"
             :class="
               region === chip.code
                 ? 'bg-ink text-paper'
@@ -77,10 +78,13 @@ const totalPages = computed(() => result.value?.totalPages ?? 0);
             {{ chip.ko }}
           </button>
         </div>
-        <div v-if="categories.length > 0" class="mt-2 flex flex-wrap gap-1">
+        <p v-if="categories.length > 0" class="text-muted mt-3 text-xs">
+          {{ t('places.categoryLabel') }}
+        </p>
+        <div v-if="categories.length > 0" class="mt-1.5 flex flex-wrap gap-1.5">
           <button
             type="button"
-            class="rounded-sm px-2 py-1 text-xs"
+            class="rounded-full px-3 py-1 text-xs"
             :class="
               category === ''
                 ? 'bg-ink text-paper'
@@ -95,7 +99,7 @@ const totalPages = computed(() => result.value?.totalPages ?? 0);
             v-for="item in categories"
             :key="item"
             type="button"
-            class="rounded-sm px-2 py-1 text-xs"
+            class="rounded-full px-3 py-1 text-xs"
             :class="
               category === item
                 ? 'bg-ink text-paper'
@@ -111,7 +115,7 @@ const totalPages = computed(() => result.value?.totalPages ?? 0);
 
       <div v-if="pending" class="mt-8" aria-busy="true">
         <p class="sr-only">{{ t('places.loading') }}</p>
-        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <li v-for="n in 6" :key="n" class="bg-paper overflow-hidden rounded-md shadow-sm">
             <Skeleton class="h-40" />
             <div class="space-y-2 p-4">
@@ -123,7 +127,7 @@ const totalPages = computed(() => result.value?.totalPages ?? 0);
       </div>
       <p v-else-if="error" class="mt-8 text-sm" role="alert">{{ error }}</p>
       <p v-else-if="items.length === 0" class="text-muted mt-8 text-sm">{{ t('places.empty') }}</p>
-      <ul v-else class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul v-else class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <li v-for="place in items" :key="place.globalId">
           <PlaceCard
             :place="place"

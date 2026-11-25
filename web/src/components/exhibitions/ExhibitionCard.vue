@@ -27,10 +27,10 @@ watch(
 <template>
   <RouterLink
     :to="`/exhibitions/${exhibition.id}`"
-    class="bg-paper hover:border-ink/30 block overflow-hidden rounded-md border border-transparent shadow-sm"
+    class="hover:border-ink/20 block overflow-hidden rounded-lg border border-transparent bg-white shadow-sm"
     :class="featured ? 'sm:grid sm:grid-cols-2' : ''"
   >
-    <div class="bg-line relative" :class="featured ? 'min-h-56 sm:min-h-72' : 'h-40'">
+    <div class="stripe-light relative" :class="featured ? 'min-h-56 sm:min-h-72' : 'h-40'">
       <img
         v-if="showImage"
         :src="exhibition.imageUrl!"
