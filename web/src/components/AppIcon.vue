@@ -9,7 +9,8 @@ defineProps<{
     | 'signup'
     | 'logout'
     | 'user'
-    | 'search';
+    | 'search'
+    | 'plan';
 }>();
 </script>
 
@@ -61,6 +62,12 @@ defineProps<{
       <path d="M9 4H5v16h4" />
       <path d="M10 12h11" />
       <path d="M17 8l4 4-4 4" />
+    </template>
+    <template v-else-if="name === 'plan'">
+      <path d="M8 4h8l2 3H6l2-3z" />
+      <path d="M6 7h12v13H6z" />
+      <path d="M9 12h6" />
+      <path d="M9 16h4" />
     </template>
     <template v-else-if="name === 'user'">
       <circle cx="12" cy="8" r="3" />

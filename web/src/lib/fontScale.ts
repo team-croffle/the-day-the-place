@@ -1,4 +1,4 @@
-const STEPS = [100, 112.5, 125] as const;
+const STEPS = [87.5, 100, 112.5, 125] as const;
 const KEY = 'dayplace-font-step';
 
 export type FontStep = (typeof STEPS)[number];

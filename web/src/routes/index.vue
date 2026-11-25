@@ -9,6 +9,7 @@ import ExhibitionCard from '@/components/exhibitions/ExhibitionCard.vue';
 import HomeSearch from '@/components/home/HomeSearch.vue';
 import Skeleton from '@/components/Skeleton.vue';
 import { apiFetch } from '@/composables/useApi';
+import { motionReduced, VIEW_EVENT } from '@/lib/viewPrefs';
 
 const HERO_LIMIT = 5;
 const HERO_MS = 6_000;
@@ -22,6 +23,7 @@ const paused = ref(false);
 let timer: ReturnType<typeof setInterval> | undefined;
 
 onMounted(async () => {
+  window.addEventListener(VIEW_EVENT, onViewChange);
   try {
     exhibitions.value = await apiFetch<Exhibition[]>(`/${API_ROUTES.EXHIBITIONS}`);
   } catch {
@@ -31,7 +33,15 @@ onMounted(async () => {
   }
 });
 
-onUnmounted(clearHeroTimer);
+onUnmounted(() => {
+  window.removeEventListener(VIEW_EVENT, onViewChange);
+  clearHeroTimer();
+});
+
+function onViewChange(): void {
+  if (motionReduced()) clearHeroTimer();
+  else armHeroTimer();
+}
 
 const ongoing = computed(() =>
   exhibitions.value.filter((item) => item.status === 'ongoing').slice(0, 4),
@@ -81,7 +91,7 @@ function clearHeroTimer(): void {
 
 function armHeroTimer(): void {
   clearHeroTimer();
-  if (paused.value || slides.value.length < 2 || prefersStill()) return;
+  if (paused.value || slides.value.length < 2 || prefersStill() || motionReduced()) return;
   timer = setInterval(() => {
     slideIndex.value = (slideIndex.value + 1) % slides.value.length;
   }, HERO_MS);
@@ -133,98 +143,88 @@ const eras = [
       @focusout="releaseHero"
     >
       <div
-        v-if="!exhibitionsPending && !featured?.imageUrl"
-        class="pointer-events-none absolute inset-y-8 right-6 hidden w-72 sm:block"
-        aria-hidden="true"
-      >
-        <BrandMark class="rounded-md" />
-      </div>
-      <div v-if="featured?.imageUrl" class="pointer-events-none absolute inset-0">
-        <div class="relative mx-auto h-full max-w-7xl">
-          <img
-            :src="featured.imageUrl"
-            alt=""
-            class="absolute inset-y-0 right-6 h-full w-[86%] max-w-4xl object-cover object-[center_40%]"
-          />
-        </div>
-      </div>
-      <div
-        class="absolute inset-0"
-        :class="
-          featured?.imageUrl
-            ? 'from-ink via-ink/60 bg-linear-to-r to-transparent'
-            : 'from-ink via-ink/90 to-gold/30 bg-linear-to-br'
-        "
-        aria-hidden="true"
-      />
-      <div
-        class="relative mx-auto flex max-w-7xl flex-col justify-end px-6 pt-16 pb-24"
+        class="relative mx-auto grid max-w-7xl items-end gap-8 px-6 pt-16 pb-24 lg:grid-cols-[minmax(0,1fr)_16rem]"
         :class="expanded ? 'min-h-[28rem]' : 'h-full'"
       >
-        <p class="text-gold text-xs tracking-widest uppercase">
-          {{ featured ? t(`exhibitions.status.${featured.status}`) : t('home.heroEyebrow') }}
-        </p>
-        <h1
-          ref="titleEl"
-          class="mt-3 max-w-xl text-3xl font-semibold sm:text-4xl"
-          :class="expanded ? '' : 'line-clamp-2'"
-        >
-          {{ featured ? featured.title : t('home.heroTitle') }}
-        </h1>
-        <p
-          ref="summaryEl"
-          class="text-paper/80 mt-3 max-w-lg text-sm"
-          :class="expanded ? '' : 'line-clamp-3'"
-        >
-          {{ featured ? featured.summary : t('home.heroBody') }}
-        </p>
-        <button
-          v-if="overflow || expanded"
-          type="button"
-          class="text-paper/80 hover:text-paper mt-3 w-fit text-sm"
-          :aria-expanded="expanded"
-          @click="expanded = !expanded"
-        >
-          {{ expanded ? t('home.heroLess') : t('home.heroMore') }}
-        </button>
-        <div class="mt-6 flex flex-wrap items-center gap-3">
-          <RouterLink
-            :to="featured ? `/exhibitions/${featured.id}` : '/exhibitions'"
-            class="bg-gold text-ink hover:bg-gold-hover inline-flex w-fit rounded-md px-4 py-2 text-sm font-medium"
+        <div>
+          <p class="text-gold text-xs tracking-widest uppercase">
+            {{ featured ? t(`exhibitions.status.${featured.status}`) : t('home.heroEyebrow') }}
+          </p>
+          <h1
+            ref="titleEl"
+            class="mt-3 max-w-xl text-3xl font-semibold sm:text-4xl"
+            :class="expanded ? '' : 'line-clamp-2'"
           >
-            {{ featured ? t('exhibitions.readMore') : t('home.heroCta') }}
-          </RouterLink>
-          <template v-if="slides.length > 1">
-            <button
-              type="button"
-              class="border-paper/40 hover:border-paper inline-flex h-9 w-9 items-center justify-center rounded-full border text-lg"
-              :aria-label="t('home.heroPrev')"
-              @click="showSlide(slideIndex - 1)"
+            {{ featured ? featured.title : t('home.heroTitle') }}
+          </h1>
+          <p
+            ref="summaryEl"
+            class="text-paper/80 mt-3 max-w-lg text-sm"
+            :class="expanded ? '' : 'line-clamp-3'"
+          >
+            {{ featured ? featured.summary : t('home.heroBody') }}
+          </p>
+          <button
+            v-if="overflow || expanded"
+            type="button"
+            class="text-paper/80 hover:text-paper mt-3 w-fit text-sm"
+            :aria-expanded="expanded"
+            @click="expanded = !expanded"
+          >
+            {{ expanded ? t('home.heroLess') : t('home.heroMore') }}
+          </button>
+          <div class="mt-6 flex flex-wrap items-center gap-3">
+            <RouterLink
+              :to="featured ? `/exhibitions/${featured.id}` : '/exhibitions'"
+              class="bg-gold text-ink hover:bg-gold-hover inline-flex w-fit rounded-md px-4 py-2 text-sm font-medium"
             >
-              ‹
-            </button>
-            <button
-              type="button"
-              class="border-paper/40 hover:border-paper inline-flex h-9 w-9 items-center justify-center rounded-full border text-lg"
-              :aria-label="t('home.heroNext')"
-              @click="showSlide(slideIndex + 1)"
-            >
-              ›
-            </button>
-            <div class="flex items-center gap-2" role="tablist" :aria-label="t('home.heroSlides')">
+              {{ featured ? t('exhibitions.readMore') : t('home.heroCta') }}
+            </RouterLink>
+            <template v-if="slides.length > 1">
               <button
-                v-for="(slide, index) in slides"
-                :key="slide.id"
                 type="button"
-                role="tab"
-                class="h-2 rounded-full"
-                :class="index === slideIndex ? 'bg-gold w-6' : 'bg-paper/45 w-2'"
-                :aria-selected="index === slideIndex"
-                :aria-label="t('home.heroSlide', { title: slide.title })"
-                @click="showSlide(index)"
-              />
-            </div>
-          </template>
+                class="border-paper/40 hover:border-paper inline-flex h-9 w-9 items-center justify-center rounded-full border text-lg"
+                :aria-label="t('home.heroPrev')"
+                @click="showSlide(slideIndex - 1)"
+              >
+                ‹
+              </button>
+              <button
+                type="button"
+                class="border-paper/40 hover:border-paper inline-flex h-9 w-9 items-center justify-center rounded-full border text-lg"
+                :aria-label="t('home.heroNext')"
+                @click="showSlide(slideIndex + 1)"
+              >
+                ›
+              </button>
+              <div
+                class="flex items-center gap-2"
+                role="tablist"
+                :aria-label="t('home.heroSlides')"
+              >
+                <button
+                  v-for="(slide, index) in slides"
+                  :key="slide.id"
+                  type="button"
+                  role="tab"
+                  class="h-2 rounded-full"
+                  :class="index === slideIndex ? 'bg-gold w-6' : 'bg-paper/45 w-2'"
+                  :aria-selected="index === slideIndex"
+                  :aria-label="t('home.heroSlide', { title: slide.title })"
+                  @click="showSlide(index)"
+                />
+              </div>
+            </template>
+          </div>
+        </div>
+        <div class="hidden h-[22rem] lg:block">
+          <img
+            v-if="featured?.imageUrl"
+            :src="featured.imageUrl"
+            alt=""
+            class="h-full w-full object-contain object-bottom"
+          />
+          <BrandMark v-else-if="!exhibitionsPending" class="h-full rounded-md" />
         </div>
       </div>
     </section>
