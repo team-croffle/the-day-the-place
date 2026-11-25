@@ -9,6 +9,7 @@ const props = defineProps<{
   loggedIn: boolean;
   sessionPending: boolean;
   busy: boolean;
+  tile?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -28,11 +29,12 @@ const heartStroke = computed(() => (props.saved ? '#dc2626' : 'currentColor'));
 </script>
 
 <template>
-  <span class="inline-flex items-center gap-2 text-sm">
+  <span class="inline-flex items-center gap-2 text-sm" :class="tile ? 'flex-col gap-1' : ''">
     <RouterLink
       v-if="!sessionPending && !loggedIn"
       to="/login"
-      class="text-ink inline-flex h-9 w-9 items-center justify-center"
+      class="text-ink inline-flex items-center justify-center"
+      :class="tile ? 'border-line size-16 rounded-md border' : 'h-9 w-9'"
       :aria-label="t('places.favoriteSave')"
     >
       <svg viewBox="0 0 24 24" class="h-6 w-6" aria-hidden="true">
@@ -47,8 +49,11 @@ const heartStroke = computed(() => (props.saved ? '#dc2626' : 'currentColor'));
     <button
       v-else
       type="button"
-      class="inline-flex h-9 w-9 items-center justify-center disabled:opacity-40"
-      :class="saved ? 'text-red-600' : 'text-ink'"
+      class="inline-flex items-center justify-center disabled:opacity-40"
+      :class="[
+        tile ? 'border-line size-16 rounded-md border' : 'h-9 w-9',
+        saved ? 'text-red-600' : 'text-ink',
+      ]"
       :disabled="sessionPending || busy"
       :aria-pressed="saved"
       :aria-label="actionLabel"
@@ -63,6 +68,7 @@ const heartStroke = computed(() => (props.saved ? '#dc2626' : 'currentColor'));
         />
       </svg>
     </button>
-    <span v-if="count !== null">{{ countLabel }}</span>
+    <span v-if="tile" class="text-xs">{{ t('places.favoriteTile') }}</span>
+    <span v-else-if="count !== null">{{ countLabel }}</span>
   </span>
 </template>
