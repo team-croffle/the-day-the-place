@@ -9,12 +9,35 @@
     "decrease": "Smaller text",
     "increase": "Larger text"
   },
+  "view": {
+    "title": "View",
+    "close": "Close",
+    "font": "Text size",
+    "fontSize": {
+      "small": "Small",
+      "normal": "Normal",
+      "large": "Large",
+      "xlarge": "Larger"
+    },
+    "contrast": "Contrast",
+    "contrastHint": "Darker text and borders",
+    "motion": "Reduce motion",
+    "motionHint": "Turn off auto-advance and transitions",
+    "language": "Language",
+    "locale": {
+      "ko": "한국어",
+      "en": "English"
+    },
+    "reset": "Reset to defaults"
+  },
   "nav": {
     "viewSettings": "View",
     "map": "Map",
     "museums": "Museums",
     "sites": "Sites",
     "exhibitions": "Exhibitions",
+    "plans": "Trip plan",
+    "plansBadge": "New",
     "login": "Log in",
     "signup": "Sign up",
     "myPage": "My page",
@@ -262,6 +285,21 @@
     "prev": "Previous",
     "next": "Next",
     "page": "{page} / {total}"
+  },
+  "plans": {
+    "heading": "Trip plan",
+    "lead": "A screen for a day of places. Saving comes in a later pass.",
+    "create": "New plan",
+    "mine": "My plans",
+    "shared": "Shared courses",
+    "emptyMine": "No plans yet.",
+    "emptyShared": "No shared courses.",
+    "back": "My plans",
+    "draftTitle": "New plan",
+    "draftNote": "Adding places and saving are not wired yet.",
+    "day": "Day 1",
+    "dayEmpty": "No places added.",
+    "mapLater": "The route map comes later."
   },
   "about": {
     "heading": "About",

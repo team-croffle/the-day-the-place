@@ -9,12 +9,35 @@
     "decrease": "글씨 작게",
     "increase": "글씨 크게"
   },
+  "view": {
+    "title": "보기 설정",
+    "close": "닫기",
+    "font": "글자 크기",
+    "fontSize": {
+      "small": "작게",
+      "normal": "보통",
+      "large": "크게",
+      "xlarge": "더 크게"
+    },
+    "contrast": "고대비",
+    "contrastHint": "글자와 테두리를 더 진하게",
+    "motion": "움직임 줄이기",
+    "motionHint": "자동 넘김과 전환 효과 끄기",
+    "language": "언어",
+    "locale": {
+      "ko": "한국어",
+      "en": "English"
+    },
+    "reset": "처음 설정으로 되돌리기"
+  },
   "nav": {
     "viewSettings": "보기 설정",
     "map": "지도",
     "museums": "박물관",
     "sites": "유적지",
     "exhibitions": "특별전",
+    "plans": "여행 계획",
+    "plansBadge": "새 기능",
     "login": "로그인",
     "signup": "회원가입",
     "myPage": "마이페이지",
@@ -262,6 +285,21 @@
     "prev": "이전",
     "next": "다음",
     "page": "{page} / {total}"
+  },
+  "plans": {
+    "heading": "여행 계획",
+    "lead": "다녀올 장소를 하루 코스로 담는 화면입니다. 저장은 다음 작업에서 붙입니다.",
+    "create": "새 계획",
+    "mine": "내 계획",
+    "shared": "공유된 코스",
+    "emptyMine": "아직 만든 계획이 없습니다.",
+    "emptyShared": "공유된 코스가 없습니다.",
+    "back": "내 계획",
+    "draftTitle": "새 계획",
+    "draftNote": "장소 담기와 저장은 아직 동작하지 않습니다.",
+    "day": "1일차",
+    "dayEmpty": "담은 장소가 없습니다.",
+    "mapLater": "경로 지도는 나중에 붙습니다."
   },
   "about": {
     "heading": "이 프로젝트에 대해",

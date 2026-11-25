@@ -24,10 +24,11 @@ async function logout(): Promise<void> {
   await router.push('/');
 }
 
-function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' {
+function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' {
   if (to === '/museums') return 'museum';
   if (to === '/sites') return 'site';
   if (to === '/exhibitions') return 'exhibition';
+  if (to === '/plans') return 'plan';
   return 'map';
 }
 </script>
@@ -62,6 +63,12 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' {
         >
           <AppIcon class="md:hidden" :name="navIcon(item.to)" />
           <span class="hidden md:inline">{{ t(item.key) }}</span>
+          <span
+            v-if="'badge' in item"
+            class="bg-gold text-ink hidden rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium md:inline"
+          >
+            {{ t(item.badge) }}
+          </span>
         </RouterLink>
       </nav>
 

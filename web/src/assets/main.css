@@ -74,4 +74,22 @@
   #app {
     height: 100%;
   }
+
+  html[data-contrast='more'] {
+    --color-muted: #2c2825;
+    --color-line: #1c1917;
+  }
+
+  html[data-contrast='more'] body {
+    font-weight: 500;
+  }
+
+  html[data-motion='reduce'] *,
+  html[data-motion='reduce'] *::before,
+  html[data-motion='reduce'] *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
