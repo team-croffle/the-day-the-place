@@ -172,14 +172,14 @@ async function removeMember(user: User): Promise<void> {
 <template>
   <p
     v-if="session.isPending || (isAdmin && loading && !members)"
-    class="text-muted mx-auto max-w-7xl px-6 py-16 text-sm"
+    class="text-muted mx-auto max-w-[1200px] px-6 py-16 text-sm"
   >
     {{ t('admin.loading') }}
   </p>
 
   <section v-else-if="isAdmin">
     <div class="bg-ink text-paper">
-      <div class="mx-auto max-w-7xl px-6 py-12">
+      <div class="mx-auto max-w-[1200px] px-6 py-12">
         <p class="text-paper/60 text-xs">
           <RouterLink to="/" class="hover:text-paper">{{ t('admin.home') }}</RouterLink>
           <span aria-hidden="true"> / </span>
@@ -189,7 +189,7 @@ async function removeMember(user: User): Promise<void> {
         <p class="text-paper/80 mt-3 max-w-xl text-sm">{{ t('admin.lead') }}</p>
       </div>
     </div>
-    <div class="mx-auto max-w-7xl px-6 py-12">
+    <div class="mx-auto max-w-[1200px] px-6 py-12">
       <h2 class="text-lg font-semibold">{{ t('admin.collectorTitle') }}</h2>
       <p class="text-muted mt-1 text-sm">{{ t('admin.collectorNote') }}</p>
       <p v-if="collectorError" class="mt-4 text-sm text-red-700">{{ collectorError }}</p>

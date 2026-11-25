@@ -27,10 +27,17 @@ watch(
 <template>
   <RouterLink
     :to="`/exhibitions/${exhibition.id}`"
-    class="hover:border-ink/20 block h-full overflow-hidden rounded-lg border border-transparent bg-white shadow-sm"
-    :class="featured ? 'sm:grid sm:grid-cols-2' : ''"
+    class="block h-full overflow-hidden rounded-lg border"
+    :class="
+      featured
+        ? 'hover:border-ink/20 border-transparent bg-white shadow-sm sm:grid sm:grid-cols-2'
+        : 'border-line bg-paper'
+    "
   >
-    <div class="stripe-light relative" :class="featured ? 'min-h-56 sm:min-h-72' : 'h-40'">
+    <div
+      class="stripe-light relative"
+      :class="featured ? 'min-h-56 sm:min-h-72' : 'aspect-[250/190]'"
+    >
       <img
         v-if="showImage"
         :src="exhibition.imageUrl!"
@@ -47,8 +54,8 @@ watch(
         {{ t(`exhibitions.status.${exhibition.status}`) }}
       </span>
     </div>
-    <div class="flex flex-col p-4" :class="featured ? 'sm:p-6' : ''">
-      <h3 class="font-semibold" :class="featured ? 'text-lg' : 'line-clamp-1 min-w-0 text-sm'">
+    <div class="flex flex-col" :class="featured ? 'p-4 sm:p-6' : 'gap-1.5 p-[18px]'">
+      <h3 class="font-semibold" :class="featured ? 'text-lg' : 'line-clamp-1 min-w-0 text-lg'">
         {{ exhibition.title }}
       </h3>
       <p v-if="featured" class="text-muted mt-2 line-clamp-3 text-sm">{{ exhibition.summary }}</p>

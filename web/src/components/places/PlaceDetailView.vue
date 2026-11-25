@@ -258,12 +258,12 @@ watch(
     <div v-if="pending" aria-busy="true">
       <p class="sr-only">{{ t('places.loading') }}</p>
       <Skeleton class="h-72" />
-      <div class="mx-auto max-w-7xl space-y-3 px-6 py-10">
+      <div class="mx-auto max-w-[1200px] space-y-3 px-6 py-10">
         <Skeleton class="h-4 w-2/3" />
         <Skeleton class="h-4 w-1/2" />
       </div>
     </div>
-    <div v-else-if="error" class="mx-auto max-w-7xl px-6 py-16">
+    <div v-else-if="error" class="mx-auto max-w-[1200px] px-6 py-16">
       <p role="alert">{{ error }}</p>
       <RouterLink :to="listPath" class="text-gold mt-4 inline-block text-sm">
         {{ t('places.backToList') }}
@@ -278,7 +278,7 @@ watch(
           class="absolute inset-0 h-full w-full object-cover opacity-60"
         />
         <div class="from-ink absolute inset-0 bg-linear-to-t to-transparent" />
-        <div class="relative mx-auto flex min-h-72 max-w-7xl flex-col justify-end px-6 py-8">
+        <div class="relative mx-auto flex min-h-72 max-w-[1200px] flex-col justify-end px-6 py-8">
           <p class="text-paper/70 text-xs">
             <RouterLink to="/" class="hover:text-paper">{{ t('places.home') }}</RouterLink>
             <span aria-hidden="true"> / </span>
@@ -296,7 +296,9 @@ watch(
       </section>
 
       <div class="border-line bg-paper border-b">
-        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-6 py-3">
+        <div
+          class="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-3 px-6 py-3"
+        >
           <div class="flex gap-4 text-sm">
             <button
               v-for="item in tabs"
@@ -331,7 +333,7 @@ watch(
         </div>
       </div>
 
-      <div class="mx-auto grid max-w-7xl gap-8 px-6 py-10 lg:grid-cols-[1fr_18rem]">
+      <div class="mx-auto grid max-w-[1200px] gap-8 px-6 py-10 lg:grid-cols-[1fr_18rem]">
         <div class="min-w-0">
           <template v-if="tab === 'intro'">
             <h2 class="text-lg font-semibold">{{ t('places.tab.intro') }}</h2>

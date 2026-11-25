@@ -11,7 +11,7 @@ const tab = computed(() => (route.query.tab === 'shared' ? 'shared' : 'mine'));
 <template>
   <div>
     <section class="bg-ink text-paper">
-      <div class="mx-auto max-w-7xl px-6 py-12">
+      <div class="mx-auto max-w-[1200px] px-6 py-12">
         <p class="text-paper/60 text-xs">
           <RouterLink to="/" class="hover:text-paper">{{ t('places.home') }}</RouterLink>
           <span aria-hidden="true"> / </span>
@@ -32,7 +32,7 @@ const tab = computed(() => (route.query.tab === 'shared' ? 'shared' : 'mine'));
       </div>
     </section>
 
-    <div class="mx-auto max-w-7xl px-6 py-10">
+    <div class="mx-auto max-w-[1200px] px-6 py-10">
       <div class="flex gap-6 border-b border-[#e6dfd2] text-sm" role="tablist">
         <RouterLink
           to="/plans"
