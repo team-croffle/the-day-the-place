@@ -1,4 +1,10 @@
-import type { PlaceKind, PlaceSource, ReviewItem } from '@nest-vue/shared';
+import {
+  REVIEW_PAGE_SIZE,
+  type PlaceKind,
+  type PlaceSource,
+  type ReviewItem,
+  type ReviewList,
+} from '@nest-vue/shared';
 import {
   BadGatewayException,
   BadRequestException,
@@ -7,13 +13,19 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { and, desc, eq, isNull } from 'drizzle-orm';
+import { and, count, desc, eq, isNull, sum } from 'drizzle-orm';
 
 import { DRIZZLE } from '../database/database.constants';
 import type { DrizzleDb } from '../database/database.module';
 import { reviews, users, visits } from '../database/schema';
 import { PlacesService } from '../places/places.service';
-import { normalizeRating, normalizeReviewBody, reviewCreateDecision } from './review-rules';
+import {
+  normalizeRating,
+  normalizeReviewBody,
+  reviewAverage,
+  reviewCreateDecision,
+  reviewListWindow,
+} from './review-rules';
 
 function isUniqueViolation(error: unknown): boolean {
   const current = error as { code?: string; cause?: { code?: string } };
@@ -37,14 +49,41 @@ export class ReviewsService {
     private readonly places: PlacesService,
   ) {}
 
-  async listForPlace(userId: string, source: PlaceSource, placeId: string): Promise<ReviewItem[]> {
+  async listForPlace(
+    userId: string,
+    source: PlaceSource,
+    placeId: string,
+    requestedPage: number,
+  ): Promise<ReviewList> {
+    const where = and(eq(reviews.source, source), eq(reviews.placeId, placeId.trim()));
+    const [summary] = await this.db
+      .select({ total: count(), ratingSum: sum(reviews.rating) })
+      .from(reviews)
+      .where(where);
+    const total = Number(summary?.total ?? 0);
+    const window = reviewListWindow(total, requestedPage);
     const rows = await this.db
       .select({ review: reviews, authorName: users.name })
       .from(reviews)
       .innerJoin(users, eq(users.id, reviews.userId))
-      .where(and(eq(reviews.source, source), eq(reviews.placeId, placeId.trim())))
-      .orderBy(desc(reviews.createdAt));
-    return rows.map((row) => this.toItem(row.review, row.authorName, userId));
+      .where(where)
+      .orderBy(desc(reviews.createdAt))
+      .limit(REVIEW_PAGE_SIZE)
+      .offset(window.offset);
+    const [mine] = await this.db
+      .select({ id: reviews.id })
+      .from(reviews)
+      .where(and(where, eq(reviews.userId, userId), isNull(reviews.visitId)))
+      .limit(1);
+    return {
+      items: rows.map((row) => this.toItem(row.review, row.authorName, userId)),
+      page: window.page,
+      size: REVIEW_PAGE_SIZE,
+      total,
+      totalPages: window.totalPages,
+      average: reviewAverage(Number(summary?.ratingSum ?? 0), total),
+      mineUnverified: Boolean(mine),
+    };
   }
 
   async listMine(userId: string): Promise<ReviewItem[]> {

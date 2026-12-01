@@ -1,6 +1,12 @@
 import { REVIEW_BODY_MAX } from '@nest-vue/shared';
 
-import { normalizeRating, normalizeReviewBody, reviewCreateDecision } from './review-rules';
+import {
+  normalizeRating,
+  normalizeReviewBody,
+  reviewAverage,
+  reviewCreateDecision,
+  reviewListWindow,
+} from './review-rules';
 
 const openVisit = {
   visitId: 'visit-1',
@@ -27,6 +33,23 @@ describe('normalizeRating', () => {
     expect(normalizeRating(0)).toBeNull();
     expect(normalizeRating(6)).toBeNull();
     expect(normalizeRating(1.5)).toBeNull();
+  });
+});
+
+describe('reviewListWindow', () => {
+  it('5개씩 자르고, 빈 목록과 범위를 벗어난 페이지를 안으로 당긴다', () => {
+    expect(reviewListWindow(0, 3)).toEqual({ page: 1, totalPages: 0, offset: 0 });
+    expect(reviewListWindow(20, 1)).toEqual({ page: 1, totalPages: 4, offset: 0 });
+    expect(reviewListWindow(20, 2)).toEqual({ page: 2, totalPages: 4, offset: 5 });
+    expect(reviewListWindow(20, 9)).toEqual({ page: 4, totalPages: 4, offset: 15 });
+    expect(reviewListWindow(4, 1)).toEqual({ page: 1, totalPages: 1, offset: 0 });
+  });
+});
+
+describe('reviewAverage', () => {
+  it('후기가 없으면 평점을 만들지 않고, 있으면 전체 합으로 평균을 낸다', () => {
+    expect(reviewAverage(0, 0)).toBeNull();
+    expect(reviewAverage(9, 2)).toBe(4.5);
   });
 });
 

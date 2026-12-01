@@ -6,7 +6,8 @@ import {
   type SaveReviewPayload,
   type UpdateReviewPayload,
 } from '@nest-vue/shared';
-import { IsInt, IsIn, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
+import { Type } from 'class-transformer';
+import { IsIn, IsInt, IsOptional, IsString, IsUUID, Length, Max, Min } from 'class-validator';
 
 export class SaveReviewDto implements SaveReviewPayload {
   @IsIn(PLACE_SOURCES)
@@ -55,4 +56,10 @@ export class ReviewListQuery {
   @IsString()
   @Length(1, 64)
   placeId!: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsInt()
+  @Min(1)
+  page: number = 1;
 }
