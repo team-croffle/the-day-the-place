@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { API_ROUTES, MAP_REGION_CHIPS, type FavoriteItem } from '@nest-vue/shared';
+import {
+  API_ROUTES,
+  MAP_REGION_CHIPS,
+  type FavoriteItem,
+  type ReviewItem,
+  type VisitItem,
+} from '@nest-vue/shared';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRouter } from 'vue-router';
@@ -9,8 +15,6 @@ import { apiFetch } from '@/composables/useApi';
 import { authClient } from '@/lib/authClient';
 import { placeDetailPath } from '@/lib/placePath';
 
-const VISIT_COUNT = 0;
-const REVIEW_COUNT = 0;
 const PLAN_COUNT = 0;
 
 const { t, locale } = useI18n();
@@ -20,10 +24,17 @@ const session = authClient.useSession();
 const tab = ref<'plans' | 'visits' | 'favorites' | 'alerts'>('plans');
 const regions = MAP_REGION_CHIPS.filter((chip) => chip.code !== 'all');
 const favorites = ref<FavoriteItem[]>([]);
+const visits = ref<VisitItem[]>([]);
+const myReviews = ref<ReviewItem[]>([]);
 const favoriteCount = computed(() => favorites.value.length);
+const visitCount = computed(
+  () => new Set(visits.value.map((item) => `${item.source}:${item.placeId}`)).size,
+);
+const reviewCount = computed(() => myReviews.value.length);
+const unverifiedReviews = computed(() => myReviews.value.filter((item) => !item.visitId));
 const tabs = computed(() => [
   { id: 'plans' as const, label: 'me.tabPlans', count: PLAN_COUNT },
-  { id: 'visits' as const, label: 'me.tabVisits', count: VISIT_COUNT },
+  { id: 'visits' as const, label: 'me.tabVisits', count: visitCount.value },
   { id: 'favorites' as const, label: 'me.tabFavorites', count: favoriteCount.value },
   { id: 'alerts' as const, label: 'me.tabAlerts', count: 0 },
 ]);
@@ -46,17 +57,20 @@ watch(
   () => [session.value.isPending, session.value.data] as const,
   ([pending, data]) => {
     if (!pending && !data) void router.replace('/login');
-    if (!pending && data) void loadFavorites();
+    if (!pending && data) void loadMine();
   },
   { immediate: true },
 );
 
-async function loadFavorites(): Promise<void> {
-  try {
-    favorites.value = await apiFetch<FavoriteItem[]>(`/${API_ROUTES.FAVORITES}`);
-  } catch {
-    favorites.value = [];
-  }
+async function loadMine(): Promise<void> {
+  const [favoriteRows, visitRows, reviewRows] = await Promise.all([
+    apiFetch<FavoriteItem[]>(`/${API_ROUTES.FAVORITES}`).catch(() => [] as FavoriteItem[]),
+    apiFetch<VisitItem[]>(`/${API_ROUTES.VISITS}`).catch(() => [] as VisitItem[]),
+    apiFetch<ReviewItem[]>(`/${API_ROUTES.REVIEWS}/mine`).catch(() => [] as ReviewItem[]),
+  ]);
+  favorites.value = favoriteRows;
+  visits.value = visitRows;
+  myReviews.value = reviewRows;
 }
 
 async function removeFavorite(item: FavoriteItem): Promise<void> {
@@ -128,18 +142,20 @@ async function logout(): Promise<void> {
         <div class="px-6 py-5">
           <p class="text-muted text-xs">{{ t('me.exploreRate') }}</p>
           <p class="mt-2 text-3xl font-semibold">0<span class="text-xl font-medium">%</span></p>
-          <p class="text-muted mt-2 text-xs">{{ t('me.exploreDetail') }}</p>
+          <p class="text-muted mt-2 text-xs">
+            {{ visitCount === 0 ? t('me.exploreDetail') : t('me.explorePending') }}
+          </p>
         </div>
         <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
           <p class="text-muted text-xs">{{ t('me.visited') }}</p>
           <p class="mt-2 text-3xl font-semibold">
-            {{ t('me.placeCount', { count: VISIT_COUNT }) }}
+            {{ t('me.placeCount', { count: visitCount }) }}
           </p>
         </div>
         <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
           <p class="text-muted text-xs">{{ t('me.reviews') }}</p>
           <p class="mt-2 text-3xl font-semibold">
-            {{ t('me.itemCount', { count: REVIEW_COUNT }) }}
+            {{ t('me.itemCount', { count: reviewCount }) }}
           </p>
         </div>
         <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
@@ -186,6 +202,28 @@ async function logout(): Promise<void> {
               {{ t('me.newPlan') }}
             </RouterLink>
           </div>
+          <ul
+            v-else-if="tab === 'visits' && (visits.length > 0 || unverifiedReviews.length > 0)"
+            class="mt-4 divide-y divide-[#e6dfd2] bg-white shadow-sm"
+          >
+            <li v-for="item in visits" :key="item.id" class="px-6 py-4">
+              <RouterLink :to="placeDetailPath(item.kind, item.placeId)" class="font-medium">
+                {{ item.name }}
+              </RouterLink>
+              <p class="text-muted mt-1 text-sm">
+                {{ item.visitedAt.slice(0, 10) }}
+                ·
+                {{ item.reviewId ? t('me.visitReviewed') : t('me.visitNeedsReview') }}
+              </p>
+            </li>
+            <li v-for="item in unverifiedReviews" :key="item.id" class="px-6 py-4">
+              <RouterLink :to="placeDetailPath(item.kind, item.placeId)" class="font-medium">
+                {{ item.name }}
+              </RouterLink>
+              <p class="text-muted mt-1 text-sm">{{ t('me.unverifiedReview') }}</p>
+              <p class="mt-1 line-clamp-2 text-sm">{{ item.body }}</p>
+            </li>
+          </ul>
           <ul
             v-else-if="tab === 'favorites' && favorites.length > 0"
             class="mt-4 divide-y divide-[#e6dfd2] bg-white shadow-sm"

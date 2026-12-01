@@ -178,7 +178,33 @@
       "visit": "관람안내",
       "directions": "찾아오기",
       "exhibitions": "전시",
-      "relics": "소장품"
+      "relics": "소장품",
+      "reviews": "후기"
+    },
+    "reviewLogin": "후기는 회원만 읽고 쓸 수 있습니다.",
+    "arrival": "도착 인증",
+    "arrivalOk": "도착을 남겼습니다. 후기는 나중에 써도 됩니다.",
+    "verifiedOnly": "인증된 후기만",
+    "reviewWrite": "후기 쓰기",
+    "reviewEdit": "수정",
+    "reviewDelete": "삭제",
+    "reviewSave": "남기기",
+    "reviewVisit": "어느 방문에 붙일까요",
+    "reviewUnverified": "도착 인증 없이",
+    "reviewForVisit": "{date} 도착",
+    "reviewVerified": "도착 인증",
+    "reviewEmpty": "아직 후기가 없습니다.",
+    "reviewError": {
+      "accuracy": "위치 오차가 200m보다 커서 도착으로 남기지 못했습니다.",
+      "distance": "이 장소에서 200m 안이 아니라 도착으로 남기지 못했습니다.",
+      "too_soon": "같은 장소의 도착은 12시간이 지나야 다시 남길 수 있습니다.",
+      "place": "장소 정보를 확인하지 못했습니다.",
+      "body": "후기는 1자 이상 1000자까지입니다.",
+      "visit": "그 방문에는 후기를 붙일 수 없습니다.",
+      "duplicate": "그 방문에는 이미 후기가 있습니다.",
+      "unverified": "도착 없는 후기는 이 장소에 이미 있습니다.",
+      "location": "현재 위치를 읽지 못했습니다.",
+      "unknown": "후기를 처리하지 못했습니다."
     }
   },
   "museums": {
@@ -263,6 +289,7 @@
     "joined": "{date} 가입",
     "exploreRate": "전국 역사 장소 탐방률",
     "exploreDetail": "아직 방문한 곳이 없습니다",
+    "explorePending": "탐방률은 아직 세지 않습니다.",
     "visited": "다녀온 곳",
     "reviews": "남긴 후기",
     "plansMade": "만든 계획",
@@ -287,6 +314,9 @@
     "tabVisits": "방문 기록·후기",
     "tabFavorites": "관심등록",
     "emptyVisits": "아직 남긴 방문 기록이 없습니다.",
+    "visitReviewed": "후기를 남겼습니다",
+    "visitNeedsReview": "후기는 나중에 쓸 수 있습니다",
+    "unverifiedReview": "도착 인증 없는 후기",
     "emptyFavorites": "관심등록한 장소가 없습니다.",
     "removeFavorite": "관심 해제"
   },
