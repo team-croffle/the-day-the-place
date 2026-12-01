@@ -178,7 +178,33 @@
       "visit": "Visit",
       "directions": "Directions",
       "exhibitions": "Exhibitions",
-      "relics": "Collection"
+      "relics": "Collection",
+      "reviews": "Reviews"
+    },
+    "reviewLogin": "Only members can read and write reviews.",
+    "arrival": "Check in",
+    "arrivalOk": "Visit saved. You can write the review later.",
+    "verifiedOnly": "Verified only",
+    "reviewWrite": "Write a review",
+    "reviewEdit": "Edit",
+    "reviewDelete": "Delete",
+    "reviewSave": "Save",
+    "reviewVisit": "Attach to a visit",
+    "reviewUnverified": "Without a check-in",
+    "reviewForVisit": "Visit on {date}",
+    "reviewVerified": "Checked in",
+    "reviewEmpty": "No reviews yet.",
+    "reviewError": {
+      "accuracy": "Location accuracy is wider than 200m, so this was not saved as a visit.",
+      "distance": "You are farther than 200m from this place.",
+      "too_soon": "Another check-in at this place has to wait 12 hours.",
+      "place": "Could not confirm this place.",
+      "body": "A review must be 1 to 1000 characters.",
+      "visit": "That visit cannot take this review.",
+      "duplicate": "That visit already has a review.",
+      "unverified": "You already have a review here without a check-in.",
+      "location": "Could not read your location.",
+      "unknown": "Could not save the review."
     }
   },
   "museums": {
@@ -263,6 +289,7 @@
     "joined": "Joined {date}",
     "exploreRate": "Places visited nationwide",
     "exploreDetail": "No visits yet",
+    "explorePending": "The visit rate is not counted yet.",
     "visited": "Places been",
     "reviews": "Notes",
     "plansMade": "Plans",
@@ -287,6 +314,9 @@
     "tabVisits": "Visits and notes",
     "tabFavorites": "Interests",
     "emptyVisits": "No visit notes yet.",
+    "visitReviewed": "Review written",
+    "visitNeedsReview": "You can write the review later",
+    "unverifiedReview": "Review without a check-in",
     "emptyFavorites": "No places of interest yet.",
     "removeFavorite": "Remove"
   },

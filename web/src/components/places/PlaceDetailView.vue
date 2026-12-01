@@ -4,6 +4,8 @@ import {
   PLACE_KIND_LABELS,
   type Exhibition,
   type PlaceDetail,
+  type ReviewItem,
+  type VisitItem,
   type Paginated,
   type PlaceKind,
   type RelicDetail,
@@ -60,7 +62,9 @@ const relicDetail = ref<RelicDetail | null>(null);
 const relicDetailError = ref<string | null>(null);
 const error = ref<string | null>(null);
 const pending = ref(false);
-const tab = ref<'intro' | 'gallery' | 'visit' | 'directions' | 'exhibitions' | 'relics'>('intro');
+const tab = ref<
+  'intro' | 'gallery' | 'visit' | 'directions' | 'exhibitions' | 'relics' | 'reviews'
+>('intro');
 const openIndex = ref<number | null>(null);
 const copied = ref(false);
 let copiedTimer: ReturnType<typeof setTimeout> | undefined;
@@ -98,9 +102,26 @@ const directionsUrl = computed(() => {
 
 const tabs = computed(() =>
   props.kind === 'museum'
-    ? (['intro', 'exhibitions', 'relics', 'visit', 'directions'] as const)
-    : (['intro', 'gallery', 'visit', 'directions'] as const),
+    ? (['intro', 'exhibitions', 'relics', 'visit', 'directions', 'reviews'] as const)
+    : (['intro', 'gallery', 'visit', 'directions', 'reviews'] as const),
 );
+const reviews = ref<ReviewItem[]>([]);
+const myVisits = ref<VisitItem[]>([]);
+const reviewsPending = ref(false);
+const reviewsError = ref<string | null>(null);
+const verifiedOnly = ref(false);
+const reviewBody = ref('');
+const reviewVisitId = ref('');
+const reviewBusy = ref(false);
+const editingId = ref<string | null>(null);
+const arrivalBusy = ref(false);
+const arrivalMessage = ref<string | null>(null);
+const shownReviews = computed(() =>
+  verifiedOnly.value ? reviews.value.filter((item) => item.visitId) : reviews.value,
+);
+const openVisits = computed(() => myVisits.value.filter((item) => !item.reviewId));
+const hasUnverified = computed(() => reviews.value.some((item) => item.mine && !item.visitId));
+const loggedIn = computed(() => Boolean(favorites.session.value.data));
 
 const designationLine = computed(() => {
   const items = place.value?.designations;
@@ -147,6 +168,14 @@ async function load(id: string): Promise<void> {
   relicDetailError.value = null;
   tab.value = 'intro';
   openIndex.value = null;
+  reviews.value = [];
+  myVisits.value = [];
+  reviewsError.value = null;
+  reviewBody.value = '';
+  reviewVisitId.value = '';
+  editingId.value = null;
+  arrivalMessage.value = null;
+  verifiedOnly.value = false;
   copied.value = false;
   try {
     const detail = await apiFetch<PlaceDetail>(`/${API_ROUTES.PLACES}/tour/${id}`);
@@ -284,10 +313,167 @@ onUnmounted(() => {
   }
 });
 
+function draftKey(): string {
+  const current = place.value;
+  return current ? `dayplace-review:${current.source}:${current.id}` : '';
+}
+
+function reasonKey(message: string): string {
+  const known = [
+    'accuracy',
+    'distance',
+    'too_soon',
+    'place',
+    'body',
+    'visit',
+    'duplicate',
+    'unverified',
+  ];
+  return known.includes(message) ? `places.reviewError.${message}` : 'places.reviewError.unknown';
+}
+
+async function loadReviews(): Promise<void> {
+  const current = place.value;
+  if (!current || !loggedIn.value) return;
+  reviewsPending.value = true;
+  reviewsError.value = null;
+  try {
+    const params = new URLSearchParams({ source: current.source, placeId: current.id });
+    const [list, visits] = await Promise.all([
+      apiFetch<ReviewItem[]>(`/${API_ROUTES.REVIEWS}?${params}`),
+      apiFetch<VisitItem[]>(`/${API_ROUTES.VISITS}`),
+    ]);
+    reviews.value = list;
+    myVisits.value = visits.filter(
+      (item) => item.source === current.source && item.placeId === current.id,
+    );
+  } catch (cause) {
+    reviews.value = [];
+    reviewsError.value =
+      cause instanceof ApiError ? t(reasonKey(cause.message)) : t('places.reviewError.unknown');
+  } finally {
+    reviewsPending.value = false;
+  }
+}
+
+function readPosition(): Promise<GeolocationPosition> {
+  return new Promise((resolve, reject) => {
+    if (!navigator.geolocation) {
+      reject(new Error('unsupported'));
+      return;
+    }
+    navigator.geolocation.getCurrentPosition(resolve, reject, {
+      enableHighAccuracy: true,
+      timeout: 15000,
+      maximumAge: 0,
+    });
+  });
+}
+
+async function checkIn(): Promise<void> {
+  const current = place.value;
+  if (!current || arrivalBusy.value) return;
+  arrivalBusy.value = true;
+  arrivalMessage.value = null;
+  try {
+    const position = await readPosition();
+    await apiFetch<VisitItem>(`/${API_ROUTES.VISITS}`, {
+      method: 'POST',
+      body: JSON.stringify({
+        source: current.source,
+        placeId: current.id,
+        lat: position.coords.latitude,
+        lng: position.coords.longitude,
+        accuracy: Number.isFinite(position.coords.accuracy) ? position.coords.accuracy : 1_000_000,
+      }),
+    });
+    arrivalMessage.value = t('places.arrivalOk');
+    await loadReviews();
+  } catch (cause) {
+    arrivalMessage.value =
+      cause instanceof ApiError ? t(reasonKey(cause.message)) : t('places.reviewError.location');
+  } finally {
+    arrivalBusy.value = false;
+  }
+}
+
+async function submitReview(): Promise<void> {
+  const current = place.value;
+  if (!current || reviewBusy.value) return;
+  reviewBusy.value = true;
+  reviewsError.value = null;
+  try {
+    if (editingId.value) {
+      await apiFetch<ReviewItem>(`/${API_ROUTES.REVIEWS}/${editingId.value}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ body: reviewBody.value }),
+      });
+    } else {
+      await apiFetch<ReviewItem>(`/${API_ROUTES.REVIEWS}`, {
+        method: 'POST',
+        body: JSON.stringify({
+          source: current.source,
+          placeId: current.id,
+          name: current.name,
+          kind: current.kind,
+          body: reviewBody.value,
+          visitId: reviewVisitId.value || null,
+        }),
+      });
+      const key = draftKey();
+      if (key) localStorage.removeItem(key);
+    }
+    reviewBody.value = '';
+    reviewVisitId.value = '';
+    editingId.value = null;
+    await loadReviews();
+  } catch (cause) {
+    reviewsError.value =
+      cause instanceof ApiError ? t(reasonKey(cause.message)) : t('places.reviewError.unknown');
+  } finally {
+    reviewBusy.value = false;
+  }
+}
+
+function editReview(item: ReviewItem): void {
+  editingId.value = item.id;
+  reviewBody.value = item.body;
+  reviewVisitId.value = '';
+}
+
+async function deleteReview(id: string): Promise<void> {
+  reviewsError.value = null;
+  try {
+    await apiFetch<void>(`/${API_ROUTES.REVIEWS}/${id}`, { method: 'DELETE' });
+    if (editingId.value === id) {
+      editingId.value = null;
+      reviewBody.value = '';
+    }
+    await loadReviews();
+  } catch (cause) {
+    reviewsError.value =
+      cause instanceof ApiError ? t(reasonKey(cause.message)) : t('places.reviewError.unknown');
+  }
+}
+
 watch(tab, (value) => {
   if (value === 'relics' && place.value && relics.value === null && !relicsPending.value) {
     void loadRelics(place.value.id);
   }
+  if (value === 'reviews' && loggedIn.value) {
+    const key = draftKey();
+    if (key && !editingId.value && reviewBody.value === '') {
+      reviewBody.value = localStorage.getItem(key) ?? '';
+    }
+    void loadReviews();
+  }
+});
+
+watch(reviewBody, (value) => {
+  const key = draftKey();
+  if (!key || editingId.value) return;
+  if (value) localStorage.setItem(key, value);
+  else localStorage.removeItem(key);
 });
 
 watch(
@@ -507,6 +693,108 @@ watch(
               >
                 {{ t('places.directionsCta') }}
               </a>
+            </template>
+            <template v-else-if="tab === 'reviews'">
+              <h2 class="text-2xl font-semibold">{{ t('places.tab.reviews') }}</h2>
+              <p v-if="!loggedIn" class="text-muted mt-4 text-sm">
+                {{ t('places.reviewLogin') }}
+                <RouterLink to="/login" class="text-ink font-semibold underline underline-offset-4">
+                  {{ t('nav.login') }}
+                </RouterLink>
+              </p>
+              <template v-else>
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                  <button
+                    type="button"
+                    class="bg-ink text-paper hover:bg-ink/90 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold disabled:opacity-40"
+                    :disabled="arrivalBusy"
+                    @click="checkIn"
+                  >
+                    {{ t('places.arrival') }}
+                  </button>
+                  <label class="inline-flex min-h-11 items-center gap-2 text-sm">
+                    <input v-model="verifiedOnly" type="checkbox" />
+                    {{ t('places.verifiedOnly') }}
+                  </label>
+                </div>
+                <p v-if="arrivalMessage" class="mt-3 text-sm" role="status">{{ arrivalMessage }}</p>
+                <form class="mt-6 max-w-[620px]" @submit.prevent="submitReview">
+                  <label class="block text-sm font-semibold" for="review-body">
+                    {{ editingId ? t('places.reviewEdit') : t('places.reviewWrite') }}
+                  </label>
+                  <textarea
+                    id="review-body"
+                    v-model="reviewBody"
+                    rows="4"
+                    maxlength="1000"
+                    class="border-line mt-2 w-full rounded-md border bg-white px-3 py-2 text-sm"
+                  />
+                  <label v-if="!editingId" class="mt-3 block text-sm" for="review-visit">
+                    {{ t('places.reviewVisit') }}
+                    <select
+                      id="review-visit"
+                      v-model="reviewVisitId"
+                      class="border-line mt-1 w-full rounded-md border bg-white px-3 py-2"
+                    >
+                      <option v-if="!hasUnverified" value="">
+                        {{ t('places.reviewUnverified') }}
+                      </option>
+                      <option v-for="item in openVisits" :key="item.id" :value="item.id">
+                        {{ t('places.reviewForVisit', { date: item.visitedAt.slice(0, 10) }) }}
+                      </option>
+                    </select>
+                  </label>
+                  <button
+                    type="submit"
+                    class="bg-gold text-ink hover:bg-gold-hover mt-3 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold disabled:opacity-40"
+                    :disabled="reviewBusy || reviewBody.trim().length === 0"
+                  >
+                    {{ t('places.reviewSave') }}
+                  </button>
+                </form>
+                <p v-if="reviewsPending" class="text-muted mt-6 text-sm">
+                  {{ t('places.loading') }}
+                </p>
+                <p v-else-if="reviewsError" class="mt-6 text-sm" role="alert">{{ reviewsError }}</p>
+                <p v-else-if="shownReviews.length === 0" class="text-muted mt-6 text-sm">
+                  {{ t('places.reviewEmpty') }}
+                </p>
+                <ul v-else class="mt-6 space-y-4">
+                  <li
+                    v-for="item in shownReviews"
+                    :key="item.id"
+                    class="border-line rounded-lg border bg-white p-4"
+                  >
+                    <p class="flex flex-wrap items-center gap-2 text-sm">
+                      <span class="font-semibold">{{ item.authorName }}</span>
+                      <span
+                        v-if="item.visitId"
+                        class="bg-gold text-ink inline-flex min-h-6 items-center rounded px-2 text-xs font-semibold"
+                      >
+                        {{ t('places.reviewVerified') }}
+                      </span>
+                      <span class="text-muted">{{ item.createdAt.slice(0, 10) }}</span>
+                    </p>
+                    <p class="mt-2 text-sm whitespace-pre-line">{{ item.body }}</p>
+                    <div v-if="item.mine" class="mt-3 flex gap-3 text-sm">
+                      <button
+                        type="button"
+                        class="font-semibold underline"
+                        @click="editReview(item)"
+                      >
+                        {{ t('places.reviewEdit') }}
+                      </button>
+                      <button
+                        type="button"
+                        class="text-muted underline"
+                        @click="deleteReview(item.id)"
+                      >
+                        {{ t('places.reviewDelete') }}
+                      </button>
+                    </div>
+                  </li>
+                </ul>
+              </template>
             </template>
             <template v-else-if="tab === 'exhibitions'">
               <h2 class="text-lg font-semibold">{{ t('places.tab.exhibitions') }}</h2>
