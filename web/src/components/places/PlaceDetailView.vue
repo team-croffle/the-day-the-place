@@ -718,14 +718,13 @@ watch(
                   {{ reviewsError }}
                 </p>
                 <template v-else>
-                  <p v-if="ratingAverage !== null" class="mt-4 flex items-center gap-2">
-                    <ReviewStars :model-value="ratingAverage" size="md" decorative />
-                    <span class="text-ink text-base font-semibold">{{
+                  <p v-if="ratingAverage !== null" class="text-ink mt-4 text-base font-semibold">
+                    {{
                       t('places.reviewSummary', {
                         score: ratingAverage.toFixed(1),
                         count: reviewTotal,
                       })
-                    }}</span>
+                    }}
                   </p>
                   <p v-if="reviews.length === 0" class="text-muted mt-4 text-sm">
                     {{ t('places.reviewEmpty') }}
