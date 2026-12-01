@@ -34,7 +34,11 @@ const reviewCount = computed(() => myReviews.value.length);
 const unverifiedReviews = computed(() => myReviews.value.filter((item) => !item.visitId));
 const tabs = computed(() => [
   { id: 'plans' as const, label: 'me.tabPlans', count: PLAN_COUNT },
-  { id: 'visits' as const, label: 'me.tabVisits', count: visitCount.value },
+  {
+    id: 'visits' as const,
+    label: 'me.tabVisits',
+    count: visits.value.length + unverifiedReviews.value.length,
+  },
   { id: 'favorites' as const, label: 'me.tabFavorites', count: favoriteCount.value },
   { id: 'alerts' as const, label: 'me.tabAlerts', count: 0 },
 ]);
