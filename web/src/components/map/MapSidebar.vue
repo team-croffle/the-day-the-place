@@ -41,6 +41,7 @@ const emit = defineEmits<{
   select: [place: PlaceSummary];
   relicSearch: [name: string];
   relicPage: [page: number];
+  close: [];
 }>();
 
 const relicQueryInput = ref('');
@@ -126,10 +127,22 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <aside class="border-line bg-cream flex h-full w-80 max-w-[85vw] shrink-0 flex-col border-r">
+  <aside class="border-line bg-cream flex h-full w-full shrink-0 flex-col border-r">
     <div class="border-line shrink-0 space-y-3 border-b px-4 py-4">
-      <p class="text-muted text-[11px] tracking-wide">{{ t('map.exploreEyebrow') }}</p>
-      <h1 class="text-xl font-semibold tracking-tight">{{ t('map.exploreTitle') }}</h1>
+      <div class="flex items-start justify-between gap-2">
+        <div class="min-w-0">
+          <p class="text-muted text-[11px] tracking-wide">{{ t('map.exploreEyebrow') }}</p>
+          <h1 class="text-xl font-semibold tracking-tight">{{ t('map.exploreTitle') }}</h1>
+        </div>
+        <button
+          type="button"
+          class="border-line hover:border-ink inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-md border bg-white text-xl leading-none md:hidden"
+          :aria-label="t('map.listClose')"
+          @click="emit('close')"
+        >
+          ×
+        </button>
+      </div>
 
       <label class="sr-only" for="map-search">{{ t('map.searchPlaceholder') }}</label>
       <input

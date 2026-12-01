@@ -49,6 +49,12 @@ const queryForFilter = ref(initialQuery);
 const region = ref(initialRegion);
 const kinds = ref<Record<PlaceKind, boolean>>({ museum: true, site: true });
 const selectedId = ref<string | null>(null);
+const listOpen = ref(initialQuery.length > 0);
+const narrow = ref(false);
+
+function syncNarrow(): void {
+  narrow.value = window.matchMedia('(max-width: 767px)').matches;
+}
 const hasQuery = computed(() => queryForFilter.value.trim().length > 0);
 
 /** 완전 축소보다 두 단계 확대한 레벨부터 핀을 숨긴다. */
@@ -144,6 +150,8 @@ function onRelicSearch(name: string): void {
 }
 
 onMounted(async () => {
+  syncNarrow();
+  window.addEventListener('resize', syncNarrow);
   void fetchAll();
   if (region.value !== 'all') {
     return;
@@ -154,6 +162,7 @@ onMounted(async () => {
 let queryTimer: ReturnType<typeof setTimeout> | null = null;
 
 onBeforeUnmount(() => {
+  window.removeEventListener('resize', syncNarrow);
   if (queryTimer) {
     clearTimeout(queryTimer);
     queryTimer = null;
@@ -249,25 +258,42 @@ function onClearSelect(): void {
 
 <template>
   <div class="bg-line absolute inset-0 flex min-h-0">
-    <MapSidebar
-      v-model:query="query"
-      v-model:region="region"
-      v-model:kinds="kinds"
-      :items="filteredPlaces"
-      :count="filteredPlaces.length"
-      :selected-id="selectedId"
-      :searching="hasQuery"
-      :pending="pending"
-      :relics="relicHits"
-      :relics-pending="relicHitsPending"
-      :relics-error="relicHitsError"
-      :museums="places"
-      :relic-query="relicQuery"
-      @select="onSelectFromList"
-      @relic-search="onRelicSearch"
-      @relic-page="loadRelicHits(relicQuery, $event)"
-    />
+    <div
+      class="h-full shrink-0 overflow-hidden transition-[width] duration-200"
+      :class="listOpen ? 'w-[min(20rem,85vw)] md:w-80' : 'w-0 md:w-80'"
+      :inert="narrow && !listOpen"
+    >
+      <div class="h-full w-[min(20rem,85vw)] md:w-80">
+        <MapSidebar
+          v-model:query="query"
+          v-model:region="region"
+          v-model:kinds="kinds"
+          :items="filteredPlaces"
+          :count="filteredPlaces.length"
+          :selected-id="selectedId"
+          :searching="hasQuery"
+          :pending="pending"
+          :relics="relicHits"
+          :relics-pending="relicHitsPending"
+          :relics-error="relicHitsError"
+          :museums="places"
+          :relic-query="relicQuery"
+          @select="onSelectFromList"
+          @relic-search="onRelicSearch"
+          @relic-page="loadRelicHits(relicQuery, $event)"
+          @close="listOpen = false"
+        />
+      </div>
+    </div>
     <div class="relative h-full min-h-0 min-w-0 flex-1 overflow-hidden">
+      <button
+        v-if="!listOpen"
+        type="button"
+        class="border-line bg-paper text-ink absolute top-3 left-3 z-30 inline-flex min-h-11 items-center rounded-md border px-3 text-sm font-semibold shadow-sm md:hidden"
+        @click="listOpen = true"
+      >
+        {{ t('map.listOpen') }}
+      </button>
       <KakaoMap
         :lat="center.lat"
         :lng="center.lng"

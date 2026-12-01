@@ -101,6 +101,8 @@
     "fetchError": "Could not load places. Existing markers are kept.",
     "loading": "Loading places…",
     "mapLoading": "Loading map…",
+    "listOpen": "List",
+    "listClose": "Close list",
     "exploreEyebrow": "Explore",
     "exploreTitle": "History map",
     "searchPlaceholder": "Search place, region, era…",
