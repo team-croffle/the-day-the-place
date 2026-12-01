@@ -15,21 +15,26 @@ import {
   UseGuards,
 } from '@nestjs/common';
 
-import { type SessionRequest, SessionUserGuard } from '../auth/session-user.guard';
+import {
+  OptionalSessionGuard,
+  type SessionRequest,
+  SessionUserGuard,
+} from '../auth/session-user.guard';
 import { ReviewListQuery, SaveReviewDto, UpdateReviewDto } from './dto/review.dto';
 import { ReviewsService } from './reviews.service';
 
 @Controller('reviews')
-@UseGuards(SessionUserGuard)
 export class ReviewsController {
   constructor(private readonly reviews: ReviewsService) {}
 
   @Get('mine')
+  @UseGuards(SessionUserGuard)
   async mine(@Req() request: SessionRequest): Promise<ApiResponse<ReviewItem[]>> {
     return { data: await this.reviews.listMine(request.sessionUserId ?? '') };
   }
 
   @Get()
+  @UseGuards(OptionalSessionGuard)
   async list(
     @Req() request: SessionRequest,
     @Query() query: ReviewListQuery,
@@ -45,6 +50,7 @@ export class ReviewsController {
   }
 
   @Post()
+  @UseGuards(SessionUserGuard)
   @HttpCode(HttpStatus.CREATED)
   async create(
     @Req() request: SessionRequest,
@@ -54,6 +60,7 @@ export class ReviewsController {
   }
 
   @Patch(':id')
+  @UseGuards(SessionUserGuard)
   async update(
     @Req() request: SessionRequest,
     @Param('id', ParseUUIDPipe) id: string,
@@ -68,6 +75,7 @@ export class ReviewsController {
   }
 
   @Delete(':id')
+  @UseGuards(SessionUserGuard)
   @HttpCode(HttpStatus.NO_CONTENT)
   async remove(
     @Req() request: SessionRequest,
