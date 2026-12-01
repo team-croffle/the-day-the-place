@@ -1,4 +1,5 @@
 export * from './constants/api';
+export * from './geo';
 export * from './exhibitions-list';
 export * from './place-list-image';
 export * from './constants/place-categories';

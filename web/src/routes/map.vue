@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import {
   API_ROUTES,
+  ARRIVAL_RADIUS_M,
   MAP_REGION_CHIPS,
+  nearestArrivalPlace,
   type MapPlacesQuery,
   type Paginated,
   type PlaceKind,
@@ -13,6 +15,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 
 import KakaoMap from '@/components/map/KakaoMap.vue';
+import MapArrivalBar from '@/components/map/MapArrivalBar.vue';
 import MapPinPopup from '@/components/map/MapPinPopup.vue';
 import MapPreview from '@/components/map/MapPreview.vue';
 import MapSidebar from '@/components/map/MapSidebar.vue';
@@ -20,7 +23,9 @@ import PlaceMarkers from '@/components/map/PlaceMarkers.vue';
 import { apiFetch } from '@/composables/useApi';
 import { useFavoriteMarks, type FavoriteTargetView } from '@/composables/useFavoriteMarks';
 import { resolveMapCenter, SEOUL_CENTER } from '@/composables/useGeolocation';
+import { useLiveLocation } from '@/composables/useLiveLocation';
 import { useMapPlaces } from '@/composables/useMapPlaces';
+import { authClient } from '@/lib/authClient';
 import { isKakaoMapsReady } from '@/lib/kakaoMap';
 import { MAP_REGION_VIEWS, nearestPlaces, placeInRegion, placeMatchesQuery } from '@/lib/mapRegion';
 import type { KakaoMapInstance } from '@/types/kakao';
@@ -28,6 +33,11 @@ import type { KakaoMapInstance } from '@/types/kakao';
 const { t } = useI18n();
 const route = useRoute();
 const { places, error, pending, fetchAll } = useMapPlaces();
+const { fix } = useLiveLocation();
+const session = authClient.useSession();
+const loggedIn = computed(() => Boolean(session.value.data));
+const sessionPending = computed(() => session.value.isPending);
+const dismissedArrivalId = ref<string | null>(null);
 
 function textQuery(value: unknown): string {
   const raw = Array.isArray(value) ? value[0] : value;
@@ -73,6 +83,21 @@ const filteredPlaces = computed(() =>
 const selectedPlace = computed(
   () => filteredPlaces.value.find((place) => place.globalId === selectedId.value) ?? null,
 );
+
+const arrivalPlace = computed(() => {
+  const here = fix.value;
+  if (!here) return null;
+  return nearestArrivalPlace(here, places.value, ARRIVAL_RADIUS_M);
+});
+
+const showArrival = computed(() => {
+  const place = arrivalPlace.value;
+  return Boolean(place && place.globalId !== dismissedArrivalId.value);
+});
+
+watch(arrivalPlace, (place) => {
+  if (!place) dismissedArrivalId.value = null;
+});
 
 const nearbyPlaces = computed(() => {
   const origin = selectedPlace.value;
@@ -306,8 +331,16 @@ function onClearSelect(): void {
         :map="mapInstance"
         :places="markerPlaces"
         :hidden="markersHidden && !selectedPlace"
+        :here="fix"
         @select="onSelectFromPin"
         @clear="onClearSelect"
+      />
+      <MapArrivalBar
+        v-if="showArrival && arrivalPlace"
+        :place="arrivalPlace"
+        :logged-in="loggedIn"
+        :session-pending="sessionPending"
+        @close="dismissedArrivalId = arrivalPlace.globalId"
       />
       <MapPinPopup v-if="selectedPlace && mapInstance" :map="mapInstance" :place="selectedPlace" />
 

@@ -119,7 +119,8 @@
     "relicsEmpty": "No objects match this name.",
     "relicsError": "Could not look up the collection.",
     "previewClose": "Close",
-    "nearby": "Nearby"
+    "nearby": "Nearby",
+    "arrivalNear": "Within 200m"
   },
   "places": {
     "home": "Home",

@@ -1,4 +1,4 @@
-import { ARRIVAL_RADIUS_M, VISIT_COOLDOWN_MS } from '@nest-vue/shared';
+import { ARRIVAL_RADIUS_M, nearestArrivalPlace, VISIT_COOLDOWN_MS } from '@nest-vue/shared';
 
 import { arrivalAllowed, haversineMeters } from './visit-rules';
 
@@ -54,6 +54,24 @@ describe('arrivalAllowed', () => {
         now,
       }),
     ).toEqual({ ok: false, reason: 'too_soon' });
+  });
+
+  it('오차가 크면 근처 장소를 고르지 않는다', () => {
+    expect(
+      nearestArrivalPlace(
+        { ...place, accuracyM: ARRIVAL_RADIUS_M + 1 },
+        [{ ...place, id: 'here' }],
+        ARRIVAL_RADIUS_M,
+      ),
+    ).toBeNull();
+  });
+
+  it('반경 안의 가장 가까운 장소를 고른다', () => {
+    const near = { lat: place.lat + 100 / 111_320, lng: place.lng, id: 'near' };
+    const far = { lat: place.lat + 500 / 111_320, lng: place.lng, id: 'far' };
+    expect(
+      nearestArrivalPlace({ ...place, accuracyM: 20 }, [far, near], ARRIVAL_RADIUS_M)?.id,
+    ).toBe('near');
   });
 
   it('24시간이 지난 가까운 위치는 통과한다', () => {
