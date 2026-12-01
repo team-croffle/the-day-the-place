@@ -8,4 +8,5 @@ export * from './types/favorite';
 export * from './types/health';
 export * from './types/place';
 export * from './types/relic';
+export * from './types/review';
 export * from './types/user';
