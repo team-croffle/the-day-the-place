@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { PLACE_KIND_LABELS, type PlaceKind, type PlaceSummary } from '@nest-vue/shared';
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import FavoriteControl from '@/components/places/FavoriteControl.vue';
+import { ApiError } from '@/composables/useApi';
+import { reviewReasonKey, submitCheckIn } from '@/lib/checkIn';
 import { placeDetailPath } from '@/lib/placePath';
 
 const props = defineProps<{
@@ -24,6 +26,35 @@ const emit = defineEmits<{
 }>();
 
 const { t, locale } = useI18n();
+const arrivalBusy = ref(false);
+const arrivalMessage = ref<string | null>(null);
+
+watch(
+  () => props.place.globalId,
+  () => {
+    arrivalMessage.value = null;
+  },
+);
+
+async function checkIn(): Promise<void> {
+  if (arrivalBusy.value) return;
+  arrivalBusy.value = true;
+  arrivalMessage.value = null;
+  const placeId = props.place.globalId;
+  try {
+    await submitCheckIn(props.place);
+    if (props.place.globalId !== placeId) return;
+    arrivalMessage.value = t('places.arrivalOk');
+  } catch (cause) {
+    if (props.place.globalId !== placeId) return;
+    arrivalMessage.value =
+      cause instanceof ApiError
+        ? t(reviewReasonKey(cause.message))
+        : t('places.reviewError.location');
+  } finally {
+    if (props.place.globalId === placeId) arrivalBusy.value = false;
+  }
+}
 
 function kindLabel(kind: PlaceKind): string {
   return PLACE_KIND_LABELS[kind][locale.value === 'en' ? 'en' : 'ko'];
@@ -107,6 +138,26 @@ const kindText = computed(() => kindLabel(props.place.kind));
             </button>
           </li>
         </ul>
+      </section>
+
+      <section class="mt-6">
+        <p v-if="!loggedIn && !sessionPending" class="text-muted text-sm">
+          {{ t('places.arrivalLogin') }}
+          <RouterLink to="/login" class="text-ink font-semibold underline underline-offset-4">
+            {{ t('nav.login') }}
+          </RouterLink>
+        </p>
+        <template v-else-if="loggedIn">
+          <button
+            type="button"
+            class="bg-ink text-paper hover:bg-ink/90 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold disabled:opacity-40"
+            :disabled="arrivalBusy"
+            @click="checkIn"
+          >
+            {{ t('places.arrival') }}
+          </button>
+          <p v-if="arrivalMessage" class="mt-3 text-sm" role="status">{{ arrivalMessage }}</p>
+        </template>
       </section>
     </div>
   </aside>
