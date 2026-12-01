@@ -177,34 +177,44 @@ const eras = [
       @focusout="releaseHero"
     >
       <div class="mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-6 pt-14 pb-24">
-        <div class="flex min-w-0 flex-[999_1_440px] flex-col gap-4">
-          <p class="text-gold text-sm font-semibold tracking-[0.12em]">
-            {{ featured ? t(`exhibitions.status.${featured.status}`) : t('home.heroEyebrow') }}
-          </p>
-          <h1
-            ref="titleEl"
-            class="max-w-[480px] text-[clamp(2rem,4.2vw,2.875rem)] leading-snug font-semibold tracking-tight"
-            :class="expanded ? '' : 'line-clamp-2'"
+        <div
+          class="flex min-w-0 flex-[999_1_440px] flex-col"
+          :class="expanded ? 'min-h-[340px]' : 'h-[340px]'"
+        >
+          <div
+            class="flex min-h-0 flex-1 flex-col gap-4"
+            :class="expanded ? '' : 'overflow-hidden'"
           >
-            {{ featured ? featured.title : t('home.heroTitle') }}
-          </h1>
-          <p
-            ref="summaryEl"
-            class="text-paper/80 max-w-[480px] text-base"
-            :class="expanded ? '' : 'line-clamp-3'"
-          >
-            {{ featured ? featured.summary : t('home.heroBody') }}
-          </p>
-          <button
-            v-if="overflow || expanded"
-            type="button"
-            class="text-paper/80 hover:text-paper w-fit text-sm"
-            :aria-expanded="expanded"
-            @click="expanded = !expanded"
-          >
-            {{ expanded ? t('home.heroLess') : t('home.heroMore') }}
-          </button>
-          <div class="mt-3 flex flex-wrap items-center gap-3">
+            <p class="text-gold text-sm font-semibold tracking-[0.12em]">
+              {{ featured ? t(`exhibitions.status.${featured.status}`) : t('home.heroEyebrow') }}
+            </p>
+            <h1
+              ref="titleEl"
+              class="max-w-[480px] text-[clamp(2rem,4.2vw,2.875rem)] leading-snug font-semibold tracking-tight"
+              :class="expanded ? '' : 'line-clamp-2'"
+            >
+              {{ featured ? featured.title : t('home.heroTitle') }}
+            </h1>
+            <p
+              ref="summaryEl"
+              class="text-paper/80 max-w-[480px] text-base"
+              :class="expanded ? '' : 'line-clamp-3'"
+            >
+              {{ featured ? featured.summary : t('home.heroBody') }}
+            </p>
+          </div>
+          <div class="mt-2 h-5 shrink-0">
+            <button
+              v-if="overflow || expanded"
+              type="button"
+              class="text-paper/80 hover:text-paper text-sm"
+              :aria-expanded="expanded"
+              @click="expanded = !expanded"
+            >
+              {{ expanded ? t('home.heroLess') : t('home.heroMore') }}
+            </button>
+          </div>
+          <div class="mt-3 flex shrink-0 flex-wrap items-center gap-3">
             <RouterLink
               :to="featured ? `/exhibitions/${featured.id}` : '/exhibitions'"
               class="bg-gold text-ink hover:bg-gold-hover inline-flex min-h-12 items-center rounded-md px-5 text-base font-semibold"
