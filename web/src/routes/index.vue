@@ -176,34 +176,46 @@ const eras = [
       @focusin="holdHero"
       @focusout="releaseHero"
     >
-      <div class="mx-auto flex max-w-[1200px] flex-wrap items-center gap-12 px-6 pt-14 pb-24">
+      <div class="mx-auto max-w-[1200px] px-6 pt-14 pb-24">
         <div
-          class="flex min-w-0 flex-[999_1_440px] flex-col"
-          :class="expanded ? 'min-h-[340px]' : 'h-[340px]'"
+          class="grid grid-cols-1 gap-x-12 gap-y-4 lg:items-stretch lg:gap-y-0"
+          :class="
+            expanded
+              ? 'lg:min-h-[340px] lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:grid-rows-[auto_auto_auto_auto_auto]'
+              : 'lg:h-[340px] lg:grid-cols-[minmax(0,1fr)_minmax(0,480px)] lg:grid-rows-[auto_auto_minmax(0,1fr)_auto_auto]'
+          "
         >
-          <div
-            class="flex min-h-0 flex-1 flex-col gap-4"
-            :class="expanded ? '' : 'overflow-hidden'"
+          <p
+            class="text-gold text-sm font-semibold tracking-[0.12em] lg:col-start-1 lg:row-start-1"
           >
-            <p class="text-gold text-sm font-semibold tracking-[0.12em]">
-              {{ featured ? t(`exhibitions.status.${featured.status}`) : t('home.heroEyebrow') }}
-            </p>
-            <h1
-              ref="titleEl"
-              class="max-w-[480px] text-[clamp(2rem,4.2vw,2.875rem)] leading-snug font-semibold tracking-tight"
-              :class="expanded ? '' : 'line-clamp-2'"
-            >
-              {{ featured ? featured.title : t('home.heroTitle') }}
-            </h1>
-            <p
-              ref="summaryEl"
-              class="text-paper/80 max-w-[480px] text-base"
-              :class="expanded ? '' : 'line-clamp-3'"
-            >
-              {{ featured ? featured.summary : t('home.heroBody') }}
-            </p>
+            {{ featured ? t(`exhibitions.status.${featured.status}`) : t('home.heroEyebrow') }}
+          </p>
+          <h1
+            ref="titleEl"
+            class="max-w-[480px] text-[clamp(2rem,4.2vw,2.875rem)] leading-snug font-semibold tracking-tight lg:col-start-1 lg:row-start-2"
+            :class="expanded ? '' : 'line-clamp-2'"
+          >
+            {{ featured ? featured.title : t('home.heroTitle') }}
+          </h1>
+          <div
+            class="h-[260px] min-w-0 lg:col-start-2 lg:row-span-5 lg:row-start-1 lg:h-[340px] lg:self-center"
+          >
+            <img
+              v-if="featured?.imageUrl"
+              :src="featured.imageUrl"
+              alt=""
+              class="h-full w-full object-contain lg:object-right"
+            />
+            <BrandMark v-else-if="!exhibitionsPending" class="h-full rounded-md" />
           </div>
-          <div class="mt-2 h-5 shrink-0">
+          <p
+            ref="summaryEl"
+            class="text-paper/80 max-w-[480px] text-base lg:col-start-1 lg:row-start-3 lg:min-h-0"
+            :class="expanded ? '' : 'line-clamp-3 lg:overflow-hidden'"
+          >
+            {{ featured ? featured.summary : t('home.heroBody') }}
+          </p>
+          <div class="h-5 lg:col-start-1 lg:row-start-4 lg:mt-2">
             <button
               v-if="overflow || expanded"
               type="button"
@@ -214,7 +226,7 @@ const eras = [
               {{ expanded ? t('home.heroLess') : t('home.heroMore') }}
             </button>
           </div>
-          <div class="mt-3 flex shrink-0 flex-wrap items-center gap-3">
+          <div class="flex flex-wrap items-center gap-3 lg:col-start-1 lg:row-start-5 lg:mt-3">
             <RouterLink
               :to="featured ? `/exhibitions/${featured.id}` : '/exhibitions'"
               class="bg-gold text-ink hover:bg-gold-hover inline-flex min-h-12 items-center rounded-md px-5 text-base font-semibold"
@@ -243,15 +255,6 @@ const eras = [
               </button>
             </template>
           </div>
-        </div>
-        <div class="h-[340px] min-w-0 flex-[1_1_480px]">
-          <img
-            v-if="featured?.imageUrl"
-            :src="featured.imageUrl"
-            alt=""
-            class="h-full w-full object-contain object-right"
-          />
-          <BrandMark v-else-if="!exhibitionsPending" class="h-full rounded-md" />
         </div>
       </div>
     </section>
