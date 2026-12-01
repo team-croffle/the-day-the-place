@@ -31,6 +31,8 @@
     "reset": "Reset to defaults"
   },
   "nav": {
+    "menu": "Menu",
+    "closeMenu": "Close menu",
     "viewSettings": "View",
     "map": "Map",
     "museums": "Museums",
