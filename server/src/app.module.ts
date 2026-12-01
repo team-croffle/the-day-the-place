@@ -9,6 +9,7 @@ import { ExhibitionsModule } from './exhibitions/exhibitions.module';
 import { FavoritesModule } from './favorites/favorites.module';
 import { HealthModule } from './health/health.module';
 import { PlacesModule } from './places/places.module';
+import { ReviewsModule } from './reviews/reviews.module';
 import { UsersModule } from './users/users.module';
 import { VisitsModule } from './visits/visits.module';
 
@@ -28,6 +29,7 @@ import { VisitsModule } from './visits/visits.module';
     ExhibitionsModule,
     FavoritesModule,
     VisitsModule,
+    ReviewsModule,
     CollectorModule,
     UsersModule,
   ],
