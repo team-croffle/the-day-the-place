@@ -22,8 +22,6 @@ export interface VisitItem {
 export interface CheckInPayload {
   source: PlaceSource;
   placeId: string;
-  name: string;
-  kind: PlaceKind;
   lat: number;
   lng: number;
   accuracy: number;
