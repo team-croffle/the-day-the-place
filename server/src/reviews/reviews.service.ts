@@ -15,6 +15,11 @@ import { reviews, users, visits } from '../database/schema';
 import { PlacesService } from '../places/places.service';
 import { normalizeReviewBody, reviewCreateDecision } from './review-rules';
 
+function isUniqueViolation(error: unknown): boolean {
+  const current = error as { code?: string; cause?: { code?: string } };
+  return current.code === '23505' || current.cause?.code === '23505';
+}
+
 interface CreateReviewInput {
   source: PlaceSource;
   placeId: string;
@@ -95,18 +100,26 @@ export class ReviewsService {
     const place = visit
       ? { source: visit.source, id: visit.placeId, name: visit.name, kind: visit.kind }
       : await this.loadPlace(input.source, placeId);
-    const [row] = await this.db
-      .insert(reviews)
-      .values({
-        userId,
-        source: place.source,
-        placeId: place.id,
-        name: place.name,
-        kind: place.kind,
-        body,
-        visitId,
-      })
-      .returning();
+    let row: typeof reviews.$inferSelect | undefined;
+    try {
+      [row] = await this.db
+        .insert(reviews)
+        .values({
+          userId,
+          source: place.source,
+          placeId: place.id,
+          name: place.name,
+          kind: place.kind,
+          body,
+          visitId,
+        })
+        .returning();
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new BadRequestException(visitId ? 'duplicate' : 'unverified');
+      }
+      throw error;
+    }
     if (!row) throw new BadRequestException('body');
     const [author] = await this.db
       .select({ name: users.name })
