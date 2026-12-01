@@ -120,7 +120,8 @@
     "relicsError": "Could not look up the collection.",
     "previewClose": "Close",
     "nearby": "Nearby",
-    "arrivalNear": "Within 200m"
+    "arrivalNear": "Within 200m",
+    "myLocation": "My location"
   },
   "places": {
     "home": "Home",

@@ -120,7 +120,8 @@
     "relicsError": "소장품을 찾지 못했습니다.",
     "previewClose": "닫기",
     "nearby": "근처 장소",
-    "arrivalNear": "200m 안입니다"
+    "arrivalNear": "200m 안입니다",
+    "myLocation": "내 위치"
   },
   "places": {
     "home": "홈",

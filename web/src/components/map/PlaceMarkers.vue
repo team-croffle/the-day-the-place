@@ -114,7 +114,7 @@ function drawHere(
   ctx.stroke();
   ctx.beginPath();
   ctx.arc(x, y, 6, 0, Math.PI * 2);
-  ctx.fillStyle = '#b08950';
+  ctx.fillStyle = '#dc2626';
   ctx.fill();
 }
 

@@ -279,6 +279,12 @@ function onSelectFromList(place: PlaceSummary): void {
 function onClearSelect(): void {
   selectedId.value = null;
 }
+
+function centerOnMe(): void {
+  const here = fix.value;
+  if (!here) return;
+  center.value = { lat: here.lat, lng: here.lng };
+}
 </script>
 
 <template>
@@ -318,6 +324,15 @@ function onClearSelect(): void {
         @click="listOpen = true"
       >
         {{ t('map.listOpen') }}
+      </button>
+      <button
+        type="button"
+        class="border-line bg-paper text-ink absolute top-3 right-3 z-30 inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-sm font-semibold shadow-sm disabled:opacity-40"
+        :disabled="!fix"
+        @click="centerOnMe"
+      >
+        <span class="inline-block h-3 w-3 rounded-full bg-[#dc2626]" aria-hidden="true" />
+        {{ t('map.myLocation') }}
       </button>
       <KakaoMap
         :lat="center.lat"
