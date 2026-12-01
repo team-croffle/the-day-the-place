@@ -20,7 +20,7 @@ import FavoriteControl from '@/components/places/FavoriteControl.vue';
 import Skeleton from '@/components/Skeleton.vue';
 import { ApiError, apiFetch, apiUrl } from '@/composables/useApi';
 import { useFavoriteMarks } from '@/composables/useFavoriteMarks';
-import { reviewReasonKey, submitCheckIn } from '@/lib/checkIn';
+import { reviewReasonKey } from '@/lib/checkIn';
 
 const props = defineProps<{
   kind: PlaceKind;
@@ -110,16 +110,17 @@ const reviews = ref<ReviewItem[]>([]);
 const myVisits = ref<VisitItem[]>([]);
 const reviewsPending = ref(false);
 const reviewsError = ref<string | null>(null);
-const verifiedOnly = ref(false);
 const reviewBody = ref('');
+const reviewRating = ref(0);
 const reviewVisitId = ref('');
 const reviewBusy = ref(false);
+const writingOpen = ref(false);
 const editingId = ref<string | null>(null);
-const arrivalBusy = ref(false);
-const arrivalMessage = ref<string | null>(null);
-const shownReviews = computed(() =>
-  verifiedOnly.value ? reviews.value.filter((item) => item.visitId) : reviews.value,
-);
+const ratingAverage = computed(() => {
+  if (reviews.value.length === 0) return null;
+  const sum = reviews.value.reduce((total, item) => total + item.rating, 0);
+  return sum / reviews.value.length;
+});
 const openVisits = computed(() => myVisits.value.filter((item) => !item.reviewId));
 const hasUnverified = computed(() => reviews.value.some((item) => item.mine && !item.visitId));
 const loggedIn = computed(() => Boolean(favorites.session.value.data));
@@ -173,10 +174,10 @@ async function load(id: string): Promise<void> {
   myVisits.value = [];
   reviewsError.value = null;
   reviewBody.value = '';
+  reviewRating.value = 0;
   reviewVisitId.value = '';
   editingId.value = null;
-  arrivalMessage.value = null;
-  verifiedOnly.value = false;
+  writingOpen.value = false;
   copied.value = false;
   try {
     const detail = await apiFetch<PlaceDetail>(`/${API_ROUTES.PLACES}/tour/${id}`);
@@ -345,35 +346,24 @@ async function loadReviews(): Promise<void> {
   }
 }
 
-async function checkIn(): Promise<void> {
-  const current = place.value;
-  if (!current || arrivalBusy.value) return;
-  arrivalBusy.value = true;
-  arrivalMessage.value = null;
-  try {
-    await submitCheckIn(current);
-    arrivalMessage.value = t('places.arrivalOk');
-    await loadReviews();
-  } catch (cause) {
-    arrivalMessage.value =
-      cause instanceof ApiError
-        ? t(reviewReasonKey(cause.message))
-        : t('places.reviewError.location');
-  } finally {
-    arrivalBusy.value = false;
-  }
+function toggleWrite(): void {
+  writingOpen.value = !writingOpen.value;
+  if (writingOpen.value) return;
+  editingId.value = null;
+  reviewRating.value = 0;
+  reviewVisitId.value = '';
 }
 
 async function submitReview(): Promise<void> {
   const current = place.value;
-  if (!current || reviewBusy.value) return;
+  if (!current || reviewBusy.value || reviewRating.value < 1) return;
   reviewBusy.value = true;
   reviewsError.value = null;
   try {
     if (editingId.value) {
       await apiFetch<ReviewItem>(`/${API_ROUTES.REVIEWS}/${editingId.value}`, {
         method: 'PATCH',
-        body: JSON.stringify({ body: reviewBody.value }),
+        body: JSON.stringify({ body: reviewBody.value, rating: reviewRating.value }),
       });
     } else {
       await apiFetch<ReviewItem>(`/${API_ROUTES.REVIEWS}`, {
@@ -384,6 +374,7 @@ async function submitReview(): Promise<void> {
           name: current.name,
           kind: current.kind,
           body: reviewBody.value,
+          rating: reviewRating.value,
           visitId: reviewVisitId.value || null,
         }),
       });
@@ -391,8 +382,10 @@ async function submitReview(): Promise<void> {
       if (key) localStorage.removeItem(key);
     }
     reviewBody.value = '';
+    reviewRating.value = 0;
     reviewVisitId.value = '';
     editingId.value = null;
+    writingOpen.value = false;
     await loadReviews();
   } catch (cause) {
     reviewsError.value =
@@ -407,7 +400,9 @@ async function submitReview(): Promise<void> {
 function editReview(item: ReviewItem): void {
   editingId.value = item.id;
   reviewBody.value = item.body;
+  reviewRating.value = item.rating;
   reviewVisitId.value = '';
+  writingOpen.value = true;
 }
 
 async function deleteReview(id: string): Promise<void> {
@@ -417,6 +412,8 @@ async function deleteReview(id: string): Promise<void> {
     if (editingId.value === id) {
       editingId.value = null;
       reviewBody.value = '';
+      reviewRating.value = 0;
+      writingOpen.value = false;
     }
     await loadReviews();
   } catch (cause) {
@@ -674,23 +671,92 @@ watch(
                 </RouterLink>
               </p>
               <template v-else>
-                <div class="mt-4 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    class="bg-ink text-paper hover:bg-ink/90 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold disabled:opacity-40"
-                    :disabled="arrivalBusy"
-                    @click="checkIn"
+                <p v-if="reviewsPending" class="text-muted mt-4 text-sm">
+                  {{ t('places.loading') }}
+                </p>
+                <p v-else-if="reviewsError" class="mt-4 text-sm" role="alert">{{ reviewsError }}</p>
+                <template v-else>
+                  <p v-if="ratingAverage !== null" class="mt-4 flex items-center gap-2 text-sm">
+                    <span class="text-gold tracking-wide" aria-hidden="true">
+                      <span v-for="n in 5" :key="n">{{
+                        n <= Math.round(ratingAverage) ? '★' : '☆'
+                      }}</span>
+                    </span>
+                    <span>{{
+                      t('places.reviewAverage', { score: ratingAverage.toFixed(1) })
+                    }}</span>
+                  </p>
+                  <p v-if="reviews.length === 0" class="text-muted mt-4 text-sm">
+                    {{ t('places.reviewEmpty') }}
+                  </p>
+                  <ul v-else class="mt-4 space-y-4">
+                    <li
+                      v-for="item in reviews"
+                      :key="item.id"
+                      class="border-line rounded-lg border bg-white p-4"
+                    >
+                      <p class="flex flex-wrap items-center gap-2 text-sm">
+                        <span class="text-gold tracking-wide" aria-hidden="true">
+                          <span v-for="n in 5" :key="n">{{ n <= item.rating ? '★' : '☆' }}</span>
+                        </span>
+                        <span class="font-semibold">{{ item.authorName }}</span>
+                        <span
+                          v-if="item.visitId"
+                          class="bg-gold text-ink inline-flex min-h-6 items-center rounded px-2 text-xs font-semibold"
+                        >
+                          {{ t('places.reviewVerified') }}
+                        </span>
+                        <span class="text-muted">{{ item.createdAt.slice(0, 10) }}</span>
+                      </p>
+                      <p class="mt-2 text-sm whitespace-pre-line">{{ item.body }}</p>
+                      <div v-if="item.mine" class="mt-3 flex gap-3 text-sm">
+                        <button
+                          type="button"
+                          class="font-semibold underline"
+                          @click="editReview(item)"
+                        >
+                          {{ t('places.reviewEdit') }}
+                        </button>
+                        <button
+                          type="button"
+                          class="text-muted underline"
+                          @click="deleteReview(item.id)"
+                        >
+                          {{ t('places.reviewDelete') }}
+                        </button>
+                      </div>
+                    </li>
+                  </ul>
+                </template>
+                <button
+                  type="button"
+                  class="border-line mt-6 inline-flex min-h-11 items-center rounded-md border bg-white px-4 text-sm font-semibold"
+                  :aria-expanded="writingOpen"
+                  @click="toggleWrite"
+                >
+                  {{ writingOpen ? t('places.reviewComposeClose') : t('places.reviewCompose') }}
+                </button>
+                <form v-if="writingOpen" class="mt-4 max-w-[620px]" @submit.prevent="submitReview">
+                  <p class="text-sm font-semibold">{{ t('places.reviewRating') }}</p>
+                  <div
+                    class="mt-2 flex gap-1"
+                    role="radiogroup"
+                    :aria-label="t('places.reviewRating')"
                   >
-                    {{ t('places.arrival') }}
-                  </button>
-                  <label class="inline-flex min-h-11 items-center gap-2 text-sm">
-                    <input v-model="verifiedOnly" type="checkbox" />
-                    {{ t('places.verifiedOnly') }}
-                  </label>
-                </div>
-                <p v-if="arrivalMessage" class="mt-3 text-sm" role="status">{{ arrivalMessage }}</p>
-                <form class="mt-6 max-w-[620px]" @submit.prevent="submitReview">
-                  <label class="block text-sm font-semibold" for="review-body">
+                    <button
+                      v-for="n in 5"
+                      :key="n"
+                      type="button"
+                      class="inline-flex h-11 w-11 items-center justify-center text-2xl"
+                      :class="n <= reviewRating ? 'text-gold' : 'text-line'"
+                      :aria-pressed="reviewRating === n"
+                      :aria-label="t('places.reviewRatingValue', { n })"
+                      @click="reviewRating = n"
+                    >
+                      ★
+                    </button>
+                  </div>
+                  <label class="mt-4 block text-sm font-semibold" for="review-body">
                     {{ editingId ? t('places.reviewEdit') : t('places.reviewWrite') }}
                   </label>
                   <textarea
@@ -718,53 +784,11 @@ watch(
                   <button
                     type="submit"
                     class="bg-gold text-ink hover:bg-gold-hover mt-3 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold disabled:opacity-40"
-                    :disabled="reviewBusy || reviewBody.trim().length === 0"
+                    :disabled="reviewBusy || reviewRating < 1 || reviewBody.trim().length === 0"
                   >
                     {{ t('places.reviewSave') }}
                   </button>
                 </form>
-                <p v-if="reviewsPending" class="text-muted mt-6 text-sm">
-                  {{ t('places.loading') }}
-                </p>
-                <p v-else-if="reviewsError" class="mt-6 text-sm" role="alert">{{ reviewsError }}</p>
-                <p v-else-if="shownReviews.length === 0" class="text-muted mt-6 text-sm">
-                  {{ t('places.reviewEmpty') }}
-                </p>
-                <ul v-else class="mt-6 space-y-4">
-                  <li
-                    v-for="item in shownReviews"
-                    :key="item.id"
-                    class="border-line rounded-lg border bg-white p-4"
-                  >
-                    <p class="flex flex-wrap items-center gap-2 text-sm">
-                      <span class="font-semibold">{{ item.authorName }}</span>
-                      <span
-                        v-if="item.visitId"
-                        class="bg-gold text-ink inline-flex min-h-6 items-center rounded px-2 text-xs font-semibold"
-                      >
-                        {{ t('places.reviewVerified') }}
-                      </span>
-                      <span class="text-muted">{{ item.createdAt.slice(0, 10) }}</span>
-                    </p>
-                    <p class="mt-2 text-sm whitespace-pre-line">{{ item.body }}</p>
-                    <div v-if="item.mine" class="mt-3 flex gap-3 text-sm">
-                      <button
-                        type="button"
-                        class="font-semibold underline"
-                        @click="editReview(item)"
-                      >
-                        {{ t('places.reviewEdit') }}
-                      </button>
-                      <button
-                        type="button"
-                        class="text-muted underline"
-                        @click="deleteReview(item.id)"
-                      >
-                        {{ t('places.reviewDelete') }}
-                      </button>
-                    </div>
-                  </li>
-                </ul>
               </template>
             </template>
             <template v-else-if="tab === 'exhibitions'">
