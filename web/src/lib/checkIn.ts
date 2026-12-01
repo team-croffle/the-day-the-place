@@ -13,6 +13,7 @@ const REVIEW_REASONS = [
   'too_soon',
   'place',
   'body',
+  'rating',
   'visit',
   'duplicate',
   'unverified',

@@ -1,9 +1,21 @@
-import { REVIEW_BODY_MAX, type ReviewRejectReason } from '@nest-vue/shared';
+import {
+  REVIEW_BODY_MAX,
+  REVIEW_RATING_MAX,
+  REVIEW_RATING_MIN,
+  type ReviewRejectReason,
+} from '@nest-vue/shared';
 
 export function normalizeReviewBody(raw: string): string | null {
   const body = raw.trim();
   if (body.length < 1 || body.length > REVIEW_BODY_MAX) return null;
   return body;
+}
+
+export function normalizeRating(value: number): number | null {
+  if (!Number.isInteger(value) || value < REVIEW_RATING_MIN || value > REVIEW_RATING_MAX) {
+    return null;
+  }
+  return value;
 }
 
 export function reviewCreateDecision(input: {

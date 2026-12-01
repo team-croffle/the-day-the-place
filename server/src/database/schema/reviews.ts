@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
+import { index, pgTable, smallint, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
 
 import { placeKindEnum, placeSourceEnum } from './favorites';
 import { users } from './users';
@@ -18,6 +18,7 @@ export const reviews = pgTable(
     name: text().notNull(),
     kind: placeKindEnum().notNull(),
     body: text().notNull(),
+    rating: smallint().notNull(),
     visitId: uuid().references(() => visits.id, { onDelete: 'cascade' }),
     createdAt: timestamp({ withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true, mode: 'date' })

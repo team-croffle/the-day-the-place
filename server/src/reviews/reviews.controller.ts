@@ -58,7 +58,12 @@ export class ReviewsController {
     @Param('id', ParseUUIDPipe) id: string,
     @Body() dto: UpdateReviewDto,
   ): Promise<ApiResponse<ReviewItem>> {
-    return { data: await this.reviews.update(request.sessionUserId ?? '', id, dto.body) };
+    return {
+      data: await this.reviews.update(request.sessionUserId ?? '', id, {
+        body: dto.body,
+        rating: dto.rating,
+      }),
+    };
   }
 
   @Delete(':id')

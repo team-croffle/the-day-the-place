@@ -13,7 +13,7 @@ import { DRIZZLE } from '../database/database.constants';
 import type { DrizzleDb } from '../database/database.module';
 import { reviews, users, visits } from '../database/schema';
 import { PlacesService } from '../places/places.service';
-import { normalizeReviewBody, reviewCreateDecision } from './review-rules';
+import { normalizeRating, normalizeReviewBody, reviewCreateDecision } from './review-rules';
 
 function isUniqueViolation(error: unknown): boolean {
   const current = error as { code?: string; cause?: { code?: string } };
@@ -26,6 +26,7 @@ interface CreateReviewInput {
   name: string;
   kind: PlaceKind;
   body: string;
+  rating: number;
   visitId?: string | null;
 }
 
@@ -58,8 +59,10 @@ export class ReviewsService {
 
   async create(userId: string, input: CreateReviewInput): Promise<ReviewItem> {
     const body = normalizeReviewBody(input.body);
+    const rating = normalizeRating(input.rating);
     const placeId = input.placeId.trim();
     const visitId = input.visitId?.trim() || null;
+    if (rating === null) throw new BadRequestException('rating');
     if (!body || !placeId || placeId.includes('/') || placeId.includes(',')) {
       throw new BadRequestException(body ? 'place' : 'body');
     }
@@ -111,6 +114,7 @@ export class ReviewsService {
           name: place.name,
           kind: place.kind,
           body,
+          rating,
           visitId,
         })
         .returning();
@@ -129,12 +133,18 @@ export class ReviewsService {
     return this.toItem(row, author?.name ?? '', userId);
   }
 
-  async update(userId: string, id: string, rawBody: string): Promise<ReviewItem> {
-    const body = normalizeReviewBody(rawBody);
+  async update(
+    userId: string,
+    id: string,
+    input: { body: string; rating: number },
+  ): Promise<ReviewItem> {
+    const body = normalizeReviewBody(input.body);
+    const rating = normalizeRating(input.rating);
+    if (rating === null) throw new BadRequestException('rating');
     if (!body) throw new BadRequestException('body');
     const [row] = await this.db
       .update(reviews)
-      .set({ body, updatedAt: new Date() })
+      .set({ body, rating, updatedAt: new Date() })
       .where(and(eq(reviews.id, id), eq(reviews.userId, userId)))
       .returning();
     if (!row) throw new NotFoundException();
@@ -171,6 +181,7 @@ export class ReviewsService {
       name: row.name,
       kind: row.kind,
       body: row.body,
+      rating: row.rating,
       visitId: row.visitId,
       authorName,
       mine: row.userId === userId,

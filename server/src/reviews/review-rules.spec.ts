@@ -1,6 +1,6 @@
 import { REVIEW_BODY_MAX } from '@nest-vue/shared';
 
-import { normalizeReviewBody, reviewCreateDecision } from './review-rules';
+import { normalizeRating, normalizeReviewBody, reviewCreateDecision } from './review-rules';
 
 const openVisit = {
   visitId: 'visit-1',
@@ -17,6 +17,16 @@ describe('normalizeReviewBody', () => {
     expect(normalizeReviewBody('   ')).toBeNull();
     expect(normalizeReviewBody('가'.repeat(REVIEW_BODY_MAX))).toHaveLength(REVIEW_BODY_MAX);
     expect(normalizeReviewBody('가'.repeat(REVIEW_BODY_MAX + 1))).toBeNull();
+  });
+});
+
+describe('normalizeRating', () => {
+  it('1점부터 5점까지의 정수만 받는다', () => {
+    expect(normalizeRating(1)).toBe(1);
+    expect(normalizeRating(5)).toBe(5);
+    expect(normalizeRating(0)).toBeNull();
+    expect(normalizeRating(6)).toBeNull();
+    expect(normalizeRating(1.5)).toBeNull();
   });
 });
 
