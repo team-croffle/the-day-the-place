@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
 
@@ -12,6 +12,7 @@ const { t } = useI18n();
 const route = useRoute();
 const router = useRouter();
 const session = authClient.useSession();
+const menuOpen = ref(false);
 const onMe = computed(() => route.path === '/me');
 const onAccount = computed(() => route.path === '/me' || route.path.startsWith('/admin'));
 const isAdmin = computed(() => {
@@ -24,6 +25,20 @@ async function logout(): Promise<void> {
   await router.push('/');
 }
 
+watch(
+  () => route.path,
+  () => {
+    menuOpen.value = false;
+  },
+);
+
+function onMenuKey(event: KeyboardEvent): void {
+  if (event.key === 'Escape') menuOpen.value = false;
+}
+
+onMounted(() => window.addEventListener('keydown', onMenuKey));
+onUnmounted(() => window.removeEventListener('keydown', onMenuKey));
+
 function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' {
   if (to === '/museums') return 'museum';
   if (to === '/sites') return 'site';
@@ -35,8 +50,25 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
 
 <template>
   <header class="bg-ink text-paper sticky top-0 z-40">
-    <div class="mx-auto flex h-16 max-w-[1200px] items-stretch gap-8 px-6">
-      <RouterLink to="/" class="text-paper flex shrink-0 items-center gap-2 self-center">
+    <div class="mx-auto flex h-16 max-w-[1200px] items-stretch gap-3 px-4 md:gap-8 md:px-6">
+      <button
+        type="button"
+        class="text-paper hover:text-gold inline-flex h-11 w-11 shrink-0 items-center justify-center self-center md:hidden"
+        :aria-expanded="menuOpen"
+        :aria-label="t('nav.menu')"
+        @click="menuOpen = true"
+      >
+        <svg
+          class="h-6 w-6"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          aria-hidden="true"
+        >
+          <path stroke-linecap="round" stroke-width="1.75" d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      </button>
+      <RouterLink to="/" class="text-paper flex min-w-0 shrink items-center gap-2 self-center">
         <span class="text-gold" aria-hidden="true">
           <svg class="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
             <path
@@ -44,15 +76,17 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
             />
           </svg>
         </span>
-        <span class="leading-tight">
-          <span class="block text-lg font-semibold tracking-tight">{{ t('app.title') }}</span>
+        <span class="min-w-0 leading-tight">
+          <span class="block truncate text-lg font-semibold tracking-tight">{{
+            t('app.title')
+          }}</span>
           <span class="text-gold hidden text-[10px] tracking-widest uppercase sm:block">{{
             t('app.tagline')
           }}</span>
         </span>
       </RouterLink>
 
-      <nav class="flex flex-1 items-stretch gap-3 text-sm md:gap-6">
+      <nav class="hidden flex-1 items-stretch gap-6 text-sm md:flex">
         <RouterLink
           v-for="item in PRIMARY_NAV"
           :key="item.to"
@@ -61,18 +95,17 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
           active-class="!border-gold !text-gold"
           :aria-label="t(item.key)"
         >
-          <AppIcon class="md:hidden" :name="navIcon(item.to)" />
-          <span class="hidden md:inline">{{ t(item.key) }}</span>
+          <span>{{ t(item.key) }}</span>
           <span
             v-if="'badge' in item"
-            class="bg-gold text-ink hidden rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium md:inline"
+            class="bg-gold text-ink rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium"
           >
             {{ t(item.badge) }}
           </span>
         </RouterLink>
       </nav>
 
-      <div class="flex items-center gap-3 self-center">
+      <div class="ml-auto flex shrink-0 items-center gap-2 self-center sm:gap-3">
         <ViewSettings />
         <template v-if="!session.isPending && session.data">
           <div v-if="isAdmin" class="account-menu">
@@ -138,6 +171,48 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
         </template>
       </div>
     </div>
+    <Teleport to="body">
+      <div v-if="menuOpen" class="fixed inset-0 z-50 flex md:hidden">
+        <aside class="bg-ink text-paper flex h-full w-72 max-w-[85vw] flex-col">
+          <div class="flex h-16 items-center justify-between px-5">
+            <p class="text-lg font-semibold">{{ t('nav.menu') }}</p>
+            <button
+              type="button"
+              class="hover:text-gold inline-flex h-11 w-11 items-center justify-center text-2xl leading-none"
+              :aria-label="t('nav.closeMenu')"
+              @click="menuOpen = false"
+            >
+              ×
+            </button>
+          </div>
+          <nav class="flex flex-col px-3 pb-6">
+            <RouterLink
+              v-for="item in PRIMARY_NAV"
+              :key="item.to"
+              :to="item.to"
+              class="text-paper/85 hover:text-paper inline-flex min-h-12 items-center gap-3 rounded-md px-3 text-base"
+              active-class="!text-gold"
+              @click="menuOpen = false"
+            >
+              <AppIcon :name="navIcon(item.to)" />
+              <span>{{ t(item.key) }}</span>
+              <span
+                v-if="'badge' in item"
+                class="bg-gold text-ink rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium"
+              >
+                {{ t(item.badge) }}
+              </span>
+            </RouterLink>
+          </nav>
+        </aside>
+        <button
+          type="button"
+          class="bg-ink/50 min-w-0 flex-1"
+          :aria-label="t('nav.closeMenu')"
+          @click="menuOpen = false"
+        />
+      </div>
+    </Teleport>
   </header>
 </template>
 
