@@ -4,7 +4,7 @@ import type { PlaceKind, PlaceSource } from './place';
 /** 도착으로 인정하는 거리와 위치 오차. 둘 다 이 값 안이어야 한다. */
 export const ARRIVAL_RADIUS_M = 200;
 /** 같은 장소의 이전 도착 이후 새 방문으로 치는 간격. */
-export const VISIT_COOLDOWN_MS = 12 * 60 * 60 * 1000;
+export const VISIT_COOLDOWN_MS = 24 * 60 * 60 * 1000;
 export const REVIEW_BODY_MAX = 1000;
 export const REVIEW_RATING_MIN = 1;
 export const REVIEW_RATING_MAX = 5;
