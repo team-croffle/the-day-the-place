@@ -80,7 +80,7 @@
 
 **커밋**은 사용자가 하지 말라고 하기 전까지 작업 단위가 끝나면 한다. 별말이 없으면 커밋한다.
 
-**푸시**는 사용자가 시키면 한다. 푸시한 뒤 PR은 열지 않고, 답변에 [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md)의 섹션을 채운 마크다운을 준다. 비고가 없으면 Additional notes는 뺀다.
+**푸시**는 사용자가 시키면 한다. 푸시한 뒤 PR은 열지 않고, 답변에 [`.github/PULL_REQUEST_TEMPLATE.md`](.github/PULL_REQUEST_TEMPLATE.md)의 섹션을 채운 본문을 준다. 채팅에 렌더하지 말고, 코드 펜스 안의 마크다운 원문으로 줘서 그대로 복사하게 한다. 비고가 없으면 Additional notes는 뺀다.
 
 ## 테스트
 
