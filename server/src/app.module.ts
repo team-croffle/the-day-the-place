@@ -10,6 +10,7 @@ import { FavoritesModule } from './favorites/favorites.module';
 import { HealthModule } from './health/health.module';
 import { PlacesModule } from './places/places.module';
 import { UsersModule } from './users/users.module';
+import { VisitsModule } from './visits/visits.module';
 
 @Module({
   imports: [
@@ -26,6 +27,7 @@ import { UsersModule } from './users/users.module';
     PlacesModule,
     ExhibitionsModule,
     FavoritesModule,
+    VisitsModule,
     CollectorModule,
     UsersModule,
   ],
