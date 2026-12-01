@@ -70,11 +70,13 @@ export class ReviewsService {
       .orderBy(desc(reviews.createdAt))
       .limit(REVIEW_PAGE_SIZE)
       .offset(window.offset);
-    const [mine] = await this.db
-      .select({ id: reviews.id })
-      .from(reviews)
-      .where(and(where, eq(reviews.userId, userId), isNull(reviews.visitId)))
-      .limit(1);
+    const [mine] = userId
+      ? await this.db
+          .select({ id: reviews.id })
+          .from(reviews)
+          .where(and(where, eq(reviews.userId, userId), isNull(reviews.visitId)))
+          .limit(1)
+      : [];
     return {
       items: rows.map((row) => this.toItem(row.review, row.authorName, userId)),
       page: window.page,

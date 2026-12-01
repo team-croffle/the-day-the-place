@@ -185,7 +185,7 @@
       "relics": "소장품",
       "reviews": "후기"
     },
-    "reviewLogin": "후기는 회원만 읽고 쓸 수 있습니다.",
+    "reviewLogin": "후기를 쓰려면 로그인이 필요합니다.",
     "arrival": "도착 인증",
     "arrivalLogin": "도착 인증은 회원만 할 수 있습니다.",
     "arrivalOk": "도착을 남겼습니다. 후기는 나중에 써도 됩니다.",
