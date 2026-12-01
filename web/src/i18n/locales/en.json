@@ -208,7 +208,7 @@
     "reviewError": {
       "accuracy": "Location accuracy is wider than 200m, so this was not saved as a visit.",
       "distance": "You are farther than 200m from this place.",
-      "too_soon": "Another check-in at this place has to wait 12 hours.",
+      "too_soon": "Another check-in at this place has to wait 24 hours.",
       "place": "Could not confirm this place.",
       "body": "A review must be 1 to 1000 characters.",
       "rating": "The rating must be from 1 to 5.",

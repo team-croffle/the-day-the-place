@@ -43,7 +43,8 @@ describe('arrivalAllowed', () => {
     ).toEqual({ ok: false, reason: 'distance' });
   });
 
-  it('12시간이 지나지 않은 같은 장소는 새 방문이 아니다', () => {
+  it('24시간이 지나지 않은 같은 장소는 새 방문이 아니다', () => {
+    expect(VISIT_COOLDOWN_MS).toBe(24 * 60 * 60 * 1000);
     expect(
       arrivalAllowed({
         user: place,
@@ -55,7 +56,7 @@ describe('arrivalAllowed', () => {
     ).toEqual({ ok: false, reason: 'too_soon' });
   });
 
-  it('12시간이 지난 가까운 위치는 통과한다', () => {
+  it('24시간이 지난 가까운 위치는 통과한다', () => {
     expect(
       arrivalAllowed({
         user: place,
