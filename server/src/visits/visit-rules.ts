@@ -1,23 +1,12 @@
-import { ARRIVAL_RADIUS_M, VISIT_COOLDOWN_MS, type ArrivalRejectReason } from '@nest-vue/shared';
+import {
+  ARRIVAL_RADIUS_M,
+  haversineMeters,
+  VISIT_COOLDOWN_MS,
+  type ArrivalRejectReason,
+  type GeoPoint,
+} from '@nest-vue/shared';
 
-export interface GeoPoint {
-  lat: number;
-  lng: number;
-}
-
-function toRad(degrees: number): number {
-  return (degrees * Math.PI) / 180;
-}
-
-export function haversineMeters(from: GeoPoint, to: GeoPoint): number {
-  const earthM = 6_371_000;
-  const dLat = toRad(to.lat - from.lat);
-  const dLng = toRad(to.lng - from.lng);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(from.lat)) * Math.cos(toRad(to.lat)) * Math.sin(dLng / 2) ** 2;
-  return 2 * earthM * Math.asin(Math.min(1, Math.sqrt(a)));
-}
+export { haversineMeters, type GeoPoint };
 
 export function arrivalAllowed(input: {
   user: GeoPoint;

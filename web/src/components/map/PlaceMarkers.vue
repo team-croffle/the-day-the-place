@@ -24,6 +24,7 @@ const props = defineProps<{
   map: KakaoMapInstance | null;
   places: PlaceSummary[];
   hidden?: boolean;
+  here?: { lat: number; lng: number } | null;
 }>();
 
 type Pin = { latlng: KakaoLatLng; kind: PlaceKind; place: PlaceSummary };
@@ -85,6 +86,38 @@ function drawPin(ctx: CanvasRenderingContext2D, x: number, y: number, color: str
   ctx.restore();
 }
 
+function drawHere(
+  ctx: CanvasRenderingContext2D,
+  map: KakaoMapInstance,
+  anchor: { x: number; y: number } | null,
+  scale: number,
+  width: number,
+  height: number,
+): void {
+  const here = props.here;
+  const maps = mapsRef;
+  if (!here || !maps) {
+    return;
+  }
+  const point = map.getProjection().containerPointFromCoords(new maps.LatLng(here.lat, here.lng));
+  const x = anchor ? anchor.x + (point.x - anchor.x) * scale : point.x;
+  const y = anchor ? anchor.y + (point.y - anchor.y) * scale : point.y;
+  if (x < -16 || y < -16 || x > width + 16 || y > height + 16) {
+    return;
+  }
+  ctx.beginPath();
+  ctx.arc(x, y, 11, 0, Math.PI * 2);
+  ctx.fillStyle = '#faf7f2';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#1c1917';
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x, y, 6, 0, Math.PI * 2);
+  ctx.fillStyle = '#b08950';
+  ctx.fill();
+}
+
 function screenPins(map: KakaoMapInstance): ScreenPin[] {
   const bounds = map.getBounds();
   const sw = bounds.getSouthWest();
@@ -137,24 +170,24 @@ function paint(): void {
   }
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  if (props.hidden || pins.length === 0) {
-    return;
-  }
 
   const anim = zoomAnim;
   const anchor = anim?.anchor;
   const scale = anim?.scale ?? 1;
-  const drawn = anim?.pins && anchor ? anim.pins : screenPins(map);
-  const padX = PIN_W;
-  const padY = PIN_H;
-  for (const pin of drawn) {
-    const x = anchor ? anchor.x + (pin.x - anchor.x) * scale : pin.x;
-    const y = anchor ? anchor.y + (pin.y - anchor.y) * scale : pin.y;
-    if (x < -padX || y < -padY || x > width + padX || y > height + padY) {
-      continue;
+  if (!props.hidden && pins.length > 0) {
+    const drawn = anim?.pins && anchor ? anim.pins : screenPins(map);
+    const padX = PIN_W;
+    const padY = PIN_H;
+    for (const pin of drawn) {
+      const x = anchor ? anchor.x + (pin.x - anchor.x) * scale : pin.x;
+      const y = anchor ? anchor.y + (pin.y - anchor.y) * scale : pin.y;
+      if (x < -padX || y < -padY || x > width + padX || y > height + padY) {
+        continue;
+      }
+      drawPin(ctx, x, y, COLORS[pin.kind]);
     }
-    drawPin(ctx, x, y, COLORS[pin.kind]);
   }
+  drawHere(ctx, map, anchor ?? null, scale, width, height);
 }
 
 /**
@@ -375,6 +408,11 @@ watch(
 
 watch(
   () => props.hidden,
+  () => schedulePaint(),
+);
+
+watch(
+  () => (props.here ? `${props.here.lat},${props.here.lng}` : ''),
   () => schedulePaint(),
 );
 
