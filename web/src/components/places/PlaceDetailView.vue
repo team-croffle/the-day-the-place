@@ -20,6 +20,7 @@ import FavoriteControl from '@/components/places/FavoriteControl.vue';
 import Skeleton from '@/components/Skeleton.vue';
 import { ApiError, apiFetch, apiUrl } from '@/composables/useApi';
 import { useFavoriteMarks } from '@/composables/useFavoriteMarks';
+import { reviewReasonKey, submitCheckIn } from '@/lib/checkIn';
 
 const props = defineProps<{
   kind: PlaceKind;
@@ -318,20 +319,6 @@ function draftKey(): string {
   return current ? `dayplace-review:${current.source}:${current.id}` : '';
 }
 
-function reasonKey(message: string): string {
-  const known = [
-    'accuracy',
-    'distance',
-    'too_soon',
-    'place',
-    'body',
-    'visit',
-    'duplicate',
-    'unverified',
-  ];
-  return known.includes(message) ? `places.reviewError.${message}` : 'places.reviewError.unknown';
-}
-
 async function loadReviews(): Promise<void> {
   const current = place.value;
   if (!current || !loggedIn.value) return;
@@ -350,24 +337,12 @@ async function loadReviews(): Promise<void> {
   } catch (cause) {
     reviews.value = [];
     reviewsError.value =
-      cause instanceof ApiError ? t(reasonKey(cause.message)) : t('places.reviewError.unknown');
+      cause instanceof ApiError
+        ? t(reviewReasonKey(cause.message))
+        : t('places.reviewError.unknown');
   } finally {
     reviewsPending.value = false;
   }
-}
-
-function readPosition(): Promise<GeolocationPosition> {
-  return new Promise((resolve, reject) => {
-    if (!navigator.geolocation) {
-      reject(new Error('unsupported'));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(resolve, reject, {
-      enableHighAccuracy: true,
-      timeout: 15000,
-      maximumAge: 0,
-    });
-  });
 }
 
 async function checkIn(): Promise<void> {
@@ -376,22 +351,14 @@ async function checkIn(): Promise<void> {
   arrivalBusy.value = true;
   arrivalMessage.value = null;
   try {
-    const position = await readPosition();
-    await apiFetch<VisitItem>(`/${API_ROUTES.VISITS}`, {
-      method: 'POST',
-      body: JSON.stringify({
-        source: current.source,
-        placeId: current.id,
-        lat: position.coords.latitude,
-        lng: position.coords.longitude,
-        accuracy: Number.isFinite(position.coords.accuracy) ? position.coords.accuracy : 1_000_000,
-      }),
-    });
+    await submitCheckIn(current);
     arrivalMessage.value = t('places.arrivalOk');
     await loadReviews();
   } catch (cause) {
     arrivalMessage.value =
-      cause instanceof ApiError ? t(reasonKey(cause.message)) : t('places.reviewError.location');
+      cause instanceof ApiError
+        ? t(reviewReasonKey(cause.message))
+        : t('places.reviewError.location');
   } finally {
     arrivalBusy.value = false;
   }
@@ -429,7 +396,9 @@ async function submitReview(): Promise<void> {
     await loadReviews();
   } catch (cause) {
     reviewsError.value =
-      cause instanceof ApiError ? t(reasonKey(cause.message)) : t('places.reviewError.unknown');
+      cause instanceof ApiError
+        ? t(reviewReasonKey(cause.message))
+        : t('places.reviewError.unknown');
   } finally {
     reviewBusy.value = false;
   }
@@ -452,7 +421,9 @@ async function deleteReview(id: string): Promise<void> {
     await loadReviews();
   } catch (cause) {
     reviewsError.value =
-      cause instanceof ApiError ? t(reasonKey(cause.message)) : t('places.reviewError.unknown');
+      cause instanceof ApiError
+        ? t(reviewReasonKey(cause.message))
+        : t('places.reviewError.unknown');
   }
 }
 

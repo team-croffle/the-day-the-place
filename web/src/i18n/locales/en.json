@@ -187,6 +187,7 @@
     },
     "reviewLogin": "Only members can read and write reviews.",
     "arrival": "Check in",
+    "arrivalLogin": "Only members can check in.",
     "arrivalOk": "Visit saved. You can write the review later.",
     "verifiedOnly": "Verified only",
     "reviewWrite": "Write a review",
