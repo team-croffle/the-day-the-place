@@ -5,6 +5,7 @@ import {
   type Exhibition,
   type PlaceDetail,
   type ReviewItem,
+  type ReviewList,
   type VisitItem,
   type Paginated,
   type PlaceKind,
@@ -16,7 +17,9 @@ import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import ExhibitionCard from '@/components/exhibitions/ExhibitionCard.vue';
+import PageNav from '@/components/PageNav.vue';
 import FavoriteControl from '@/components/places/FavoriteControl.vue';
+import ReviewStars from '@/components/places/ReviewStars.vue';
 import Skeleton from '@/components/Skeleton.vue';
 import { ApiError, apiFetch, apiUrl } from '@/composables/useApi';
 import { useFavoriteMarks } from '@/composables/useFavoriteMarks';
@@ -116,13 +119,14 @@ const reviewVisitId = ref('');
 const reviewBusy = ref(false);
 const writingOpen = ref(false);
 const editingId = ref<string | null>(null);
-const ratingAverage = computed(() => {
-  if (reviews.value.length === 0) return null;
-  const sum = reviews.value.reduce((total, item) => total + item.rating, 0);
-  return sum / reviews.value.length;
-});
+const reviewPage = ref(1);
+const reviewTotal = ref(0);
+const reviewTotalPages = ref(0);
+const ratingAverage = ref<number | null>(null);
+const mineUnverified = ref(false);
 const openVisits = computed(() => myVisits.value.filter((item) => !item.reviewId));
-const hasUnverified = computed(() => reviews.value.some((item) => item.mine && !item.visitId));
+const hasUnverified = computed(() => mineUnverified.value);
+let applyingReviewPage = false;
 const loggedIn = computed(() => Boolean(favorites.session.value.data));
 
 const designationLine = computed(() => {
@@ -178,6 +182,11 @@ async function load(id: string): Promise<void> {
   reviewVisitId.value = '';
   editingId.value = null;
   writingOpen.value = false;
+  reviewPage.value = 1;
+  reviewTotal.value = 0;
+  reviewTotalPages.value = 0;
+  ratingAverage.value = null;
+  mineUnverified.value = false;
   copied.value = false;
   try {
     const detail = await apiFetch<PlaceDetail>(`/${API_ROUTES.PLACES}/tour/${id}`);
@@ -326,17 +335,34 @@ async function loadReviews(): Promise<void> {
   reviewsPending.value = true;
   reviewsError.value = null;
   try {
-    const params = new URLSearchParams({ source: current.source, placeId: current.id });
+    const params = new URLSearchParams({
+      source: current.source,
+      placeId: current.id,
+      page: String(reviewPage.value),
+    });
     const [list, visits] = await Promise.all([
-      apiFetch<ReviewItem[]>(`/${API_ROUTES.REVIEWS}?${params}`),
+      apiFetch<ReviewList>(`/${API_ROUTES.REVIEWS}?${params}`),
       apiFetch<VisitItem[]>(`/${API_ROUTES.VISITS}`),
     ]);
-    reviews.value = list;
+    reviews.value = list.items;
+    reviewTotal.value = list.total;
+    reviewTotalPages.value = list.totalPages;
+    ratingAverage.value = list.average;
+    mineUnverified.value = list.mineUnverified;
+    if (list.page !== reviewPage.value) {
+      applyingReviewPage = true;
+      reviewPage.value = list.page;
+      applyingReviewPage = false;
+    }
     myVisits.value = visits.filter(
       (item) => item.source === current.source && item.placeId === current.id,
     );
   } catch (cause) {
     reviews.value = [];
+    reviewTotal.value = 0;
+    reviewTotalPages.value = 0;
+    ratingAverage.value = null;
+    mineUnverified.value = false;
     reviewsError.value =
       cause instanceof ApiError
         ? t(reviewReasonKey(cause.message))
@@ -344,6 +370,10 @@ async function loadReviews(): Promise<void> {
   } finally {
     reviewsPending.value = false;
   }
+}
+
+function starPointLabel(star: number): string {
+  return t('places.reviewRatingValue', { n: star });
 }
 
 function toggleWrite(): void {
@@ -386,7 +416,8 @@ async function submitReview(): Promise<void> {
     reviewVisitId.value = '';
     editingId.value = null;
     writingOpen.value = false;
-    await loadReviews();
+    if (reviewPage.value !== 1) reviewPage.value = 1;
+    else await loadReviews();
   } catch (cause) {
     reviewsError.value =
       cause instanceof ApiError
@@ -435,6 +466,11 @@ watch(tab, (value) => {
     }
     void loadReviews();
   }
+});
+
+watch(reviewPage, (page, previous) => {
+  if (applyingReviewPage || page === previous || tab.value !== 'reviews' || !loggedIn.value) return;
+  void loadReviews();
 });
 
 watch(reviewBody, (value) => {
@@ -671,34 +707,40 @@ watch(
                 </RouterLink>
               </p>
               <template v-else>
-                <p v-if="reviewsPending" class="text-muted mt-4 text-sm">
+                <p v-if="reviewsPending && reviews.length === 0" class="text-muted mt-4 text-sm">
                   {{ t('places.loading') }}
                 </p>
-                <p v-else-if="reviewsError" class="mt-4 text-sm" role="alert">{{ reviewsError }}</p>
+                <p
+                  v-else-if="reviewsError && reviews.length === 0"
+                  class="mt-4 text-sm"
+                  role="alert"
+                >
+                  {{ reviewsError }}
+                </p>
                 <template v-else>
-                  <p v-if="ratingAverage !== null" class="mt-4 flex items-center gap-2 text-sm">
-                    <span class="text-gold tracking-wide" aria-hidden="true">
-                      <span v-for="n in 5" :key="n">{{
-                        n <= Math.round(ratingAverage) ? '★' : '☆'
-                      }}</span>
-                    </span>
-                    <span>{{
-                      t('places.reviewAverage', { score: ratingAverage.toFixed(1) })
+                  <p v-if="ratingAverage !== null" class="mt-4 flex items-center gap-2">
+                    <ReviewStars :model-value="ratingAverage" size="md" decorative />
+                    <span class="text-ink text-base font-semibold">{{
+                      t('places.reviewSummary', {
+                        score: ratingAverage.toFixed(1),
+                        count: reviewTotal,
+                      })
                     }}</span>
                   </p>
                   <p v-if="reviews.length === 0" class="text-muted mt-4 text-sm">
                     {{ t('places.reviewEmpty') }}
                   </p>
-                  <ul v-else class="mt-4 space-y-4">
+                  <ul v-else class="mt-4 space-y-4" :aria-busy="reviewsPending">
                     <li
                       v-for="item in reviews"
                       :key="item.id"
                       class="border-line rounded-lg border bg-white p-4"
                     >
                       <p class="flex flex-wrap items-center gap-2 text-sm">
-                        <span class="text-gold tracking-wide" aria-hidden="true">
-                          <span v-for="n in 5" :key="n">{{ n <= item.rating ? '★' : '☆' }}</span>
-                        </span>
+                        <ReviewStars :model-value="item.rating" decorative />
+                        <span class="text-ink font-semibold">{{
+                          t('places.reviewRatingValue', { n: item.rating })
+                        }}</span>
                         <span class="font-semibold">{{ item.authorName }}</span>
                         <span
                           v-if="item.visitId"
@@ -727,6 +769,12 @@ watch(
                       </div>
                     </li>
                   </ul>
+                  <PageNav
+                    v-model="reviewPage"
+                    :total-pages="reviewTotalPages"
+                    :pending="reviewsPending"
+                  />
+                  <p v-if="reviewsError" class="mt-4 text-sm" role="alert">{{ reviewsError }}</p>
                 </template>
                 <button
                   type="button"
@@ -738,24 +786,14 @@ watch(
                 </button>
                 <form v-if="writingOpen" class="mt-4 max-w-[620px]" @submit.prevent="submitReview">
                   <p class="text-sm font-semibold">{{ t('places.reviewRating') }}</p>
-                  <div
-                    class="mt-2 flex gap-1"
-                    role="radiogroup"
-                    :aria-label="t('places.reviewRating')"
-                  >
-                    <button
-                      v-for="n in 5"
-                      :key="n"
-                      type="button"
-                      class="inline-flex h-11 w-11 items-center justify-center text-2xl"
-                      :class="n <= reviewRating ? 'text-gold' : 'text-line'"
-                      :aria-pressed="reviewRating === n"
-                      :aria-label="t('places.reviewRatingValue', { n })"
-                      @click="reviewRating = n"
-                    >
-                      ★
-                    </button>
-                  </div>
+                  <ReviewStars
+                    v-model="reviewRating"
+                    class="mt-1"
+                    interactive
+                    size="lg"
+                    :label="t('places.reviewRating')"
+                    :point-label="starPointLabel"
+                  />
                   <label class="mt-4 block text-sm font-semibold" for="review-body">
                     {{ editingId ? t('places.reviewEdit') : t('places.reviewWrite') }}
                   </label>

@@ -195,6 +195,7 @@
     "reviewRating": "Rating",
     "reviewRatingValue": "{n} stars",
     "reviewAverage": "Average {score}",
+    "reviewSummary": "Average {score} · {count} reviews",
     "reviewWrite": "Write a review",
     "reviewEdit": "Edit",
     "reviewDelete": "Delete",

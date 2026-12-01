@@ -195,6 +195,7 @@
     "reviewRating": "별점",
     "reviewRatingValue": "{n}점",
     "reviewAverage": "평점 {score}",
+    "reviewSummary": "평점 {score} · 후기 {count}",
     "reviewWrite": "후기 쓰기",
     "reviewEdit": "수정",
     "reviewDelete": "삭제",

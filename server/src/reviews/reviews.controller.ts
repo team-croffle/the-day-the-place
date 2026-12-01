@@ -1,4 +1,4 @@
-import type { ApiResponse, ReviewItem } from '@nest-vue/shared';
+import type { ApiResponse, ReviewItem, ReviewList } from '@nest-vue/shared';
 import {
   Body,
   Controller,
@@ -33,12 +33,13 @@ export class ReviewsController {
   async list(
     @Req() request: SessionRequest,
     @Query() query: ReviewListQuery,
-  ): Promise<ApiResponse<ReviewItem[]>> {
+  ): Promise<ApiResponse<ReviewList>> {
     return {
       data: await this.reviews.listForPlace(
         request.sessionUserId ?? '',
         query.source,
         query.placeId,
+        query.page,
       ),
     };
   }
