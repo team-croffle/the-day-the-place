@@ -1,0 +1,72 @@
+import type { ApiResponse, ReviewItem } from '@nest-vue/shared';
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+  Req,
+  UseGuards,
+} from '@nestjs/common';
+
+import { type SessionRequest, SessionUserGuard } from '../auth/session-user.guard';
+import { ReviewListQuery, SaveReviewDto, UpdateReviewDto } from './dto/review.dto';
+import { ReviewsService } from './reviews.service';
+
+@Controller('reviews')
+@UseGuards(SessionUserGuard)
+export class ReviewsController {
+  constructor(private readonly reviews: ReviewsService) {}
+
+  @Get('mine')
+  async mine(@Req() request: SessionRequest): Promise<ApiResponse<ReviewItem[]>> {
+    return { data: await this.reviews.listMine(request.sessionUserId ?? '') };
+  }
+
+  @Get()
+  async list(
+    @Req() request: SessionRequest,
+    @Query() query: ReviewListQuery,
+  ): Promise<ApiResponse<ReviewItem[]>> {
+    return {
+      data: await this.reviews.listForPlace(
+        request.sessionUserId ?? '',
+        query.source,
+        query.placeId,
+      ),
+    };
+  }
+
+  @Post()
+  @HttpCode(HttpStatus.CREATED)
+  async create(
+    @Req() request: SessionRequest,
+    @Body() dto: SaveReviewDto,
+  ): Promise<ApiResponse<ReviewItem>> {
+    return { data: await this.reviews.create(request.sessionUserId ?? '', dto) };
+  }
+
+  @Patch(':id')
+  async update(
+    @Req() request: SessionRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: UpdateReviewDto,
+  ): Promise<ApiResponse<ReviewItem>> {
+    return { data: await this.reviews.update(request.sessionUserId ?? '', id, dto.body) };
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async remove(
+    @Req() request: SessionRequest,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<void> {
+    await this.reviews.remove(request.sessionUserId ?? '', id);
+  }
+}

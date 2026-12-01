@@ -1,0 +1,168 @@
+import type { PlaceKind, PlaceSource, ReviewItem } from '@nest-vue/shared';
+import {
+  BadGatewayException,
+  BadRequestException,
+  HttpException,
+  Inject,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { and, desc, eq, isNull } from 'drizzle-orm';
+
+import { DRIZZLE } from '../database/database.constants';
+import type { DrizzleDb } from '../database/database.module';
+import { reviews, users, visits } from '../database/schema';
+import { PlacesService } from '../places/places.service';
+import { normalizeReviewBody, reviewCreateDecision } from './review-rules';
+
+interface CreateReviewInput {
+  source: PlaceSource;
+  placeId: string;
+  name: string;
+  kind: PlaceKind;
+  body: string;
+  visitId?: string | null;
+}
+
+@Injectable()
+export class ReviewsService {
+  constructor(
+    @Inject(DRIZZLE) private readonly db: DrizzleDb,
+    private readonly places: PlacesService,
+  ) {}
+
+  async listForPlace(userId: string, source: PlaceSource, placeId: string): Promise<ReviewItem[]> {
+    const rows = await this.db
+      .select({ review: reviews, authorName: users.name })
+      .from(reviews)
+      .innerJoin(users, eq(users.id, reviews.userId))
+      .where(and(eq(reviews.source, source), eq(reviews.placeId, placeId.trim())))
+      .orderBy(desc(reviews.createdAt));
+    return rows.map((row) => this.toItem(row.review, row.authorName, userId));
+  }
+
+  async listMine(userId: string): Promise<ReviewItem[]> {
+    const rows = await this.db
+      .select({ review: reviews, authorName: users.name })
+      .from(reviews)
+      .innerJoin(users, eq(users.id, reviews.userId))
+      .where(eq(reviews.userId, userId))
+      .orderBy(desc(reviews.createdAt));
+    return rows.map((row) => this.toItem(row.review, row.authorName, userId));
+  }
+
+  async create(userId: string, input: CreateReviewInput): Promise<ReviewItem> {
+    const body = normalizeReviewBody(input.body);
+    const placeId = input.placeId.trim();
+    const visitId = input.visitId?.trim() || null;
+    if (!body || !placeId || placeId.includes('/') || placeId.includes(',')) {
+      throw new BadRequestException(body ? 'place' : 'body');
+    }
+    const [visit] = visitId
+      ? await this.db.select().from(visits).where(eq(visits.id, visitId)).limit(1)
+      : [];
+    const [existingReview] = visit
+      ? await this.db
+          .select({ id: reviews.id })
+          .from(reviews)
+          .where(eq(reviews.visitId, visit.id))
+          .limit(1)
+      : [];
+    const [unverified] = visitId
+      ? []
+      : await this.db
+          .select({ id: reviews.id })
+          .from(reviews)
+          .where(
+            and(
+              eq(reviews.userId, userId),
+              eq(reviews.source, input.source),
+              eq(reviews.placeId, placeId),
+              isNull(reviews.visitId),
+            ),
+          )
+          .limit(1);
+    const decision = reviewCreateDecision({
+      visitId,
+      visitFound: Boolean(visit),
+      visitOwned: visit?.userId === userId,
+      visitSamePlace: visit?.source === input.source && visit.placeId === placeId,
+      visitHasReview: Boolean(existingReview),
+      unverifiedExists: Boolean(unverified),
+    });
+    if (!decision.ok) throw new BadRequestException(decision.reason);
+
+    const place = visit
+      ? { source: visit.source, id: visit.placeId, name: visit.name, kind: visit.kind }
+      : await this.loadPlace(input.source, placeId);
+    const [row] = await this.db
+      .insert(reviews)
+      .values({
+        userId,
+        source: place.source,
+        placeId: place.id,
+        name: place.name,
+        kind: place.kind,
+        body,
+        visitId,
+      })
+      .returning();
+    if (!row) throw new BadRequestException('body');
+    const [author] = await this.db
+      .select({ name: users.name })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    return this.toItem(row, author?.name ?? '', userId);
+  }
+
+  async update(userId: string, id: string, rawBody: string): Promise<ReviewItem> {
+    const body = normalizeReviewBody(rawBody);
+    if (!body) throw new BadRequestException('body');
+    const [row] = await this.db
+      .update(reviews)
+      .set({ body, updatedAt: new Date() })
+      .where(and(eq(reviews.id, id), eq(reviews.userId, userId)))
+      .returning();
+    if (!row) throw new NotFoundException();
+    const [author] = await this.db
+      .select({ name: users.name })
+      .from(users)
+      .where(eq(users.id, userId))
+      .limit(1);
+    return this.toItem(row, author?.name ?? '', userId);
+  }
+
+  async remove(userId: string, id: string): Promise<void> {
+    const [row] = await this.db
+      .delete(reviews)
+      .where(and(eq(reviews.id, id), eq(reviews.userId, userId)))
+      .returning({ id: reviews.id });
+    if (!row) throw new NotFoundException();
+  }
+
+  private async loadPlace(source: PlaceSource, placeId: string) {
+    try {
+      return await this.places.getDetail(source, placeId);
+    } catch (error) {
+      if (error instanceof HttpException) throw error;
+      throw new BadGatewayException('place');
+    }
+  }
+
+  private toItem(row: typeof reviews.$inferSelect, authorName: string, userId: string): ReviewItem {
+    return {
+      id: row.id,
+      source: row.source,
+      placeId: row.placeId,
+      name: row.name,
+      kind: row.kind,
+      body: row.body,
+      visitId: row.visitId,
+      authorName,
+      mine: row.userId === userId,
+      createdAt: row.createdAt.toISOString(),
+      updatedAt: row.updatedAt.toISOString(),
+    };
+  }
+}
