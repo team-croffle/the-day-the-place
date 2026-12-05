@@ -1,7 +1,7 @@
 # 그 날, 그 곳
 
 역사 관광 장소(박물관·유적지) 정보와 특별전 현황을 한 곳에서 보여 주는 플랫폼.
-장소는 TourAPI·국가유산청 오픈API를 실시간으로 조회하고, 특별전만 DB에 저장한다.
+장소와 특별전 목록은 Redis에 두고 화면은 그 값을 읽는다. 협회 글에서 모은 특별전만 DB에 저장한다.
 
 ## 구조
 
@@ -30,7 +30,7 @@
 | Node.js | 22.12+     |                                                                 |
 | pnpm    | 11         | `corepack enable` 이면 `packageManager` 필드 버전이 자동 사용됨 |
 | uv      | 0.12+      | collector 전용. https://docs.astral.sh/uv/                      |
-| Docker  | compose v2 | 로컬 Postgres 용                                                |
+| Docker  | compose v2 | 로컬 Postgres·Redis 용                                          |
 | Python  | 3.13       | uv 가 자동으로 받으므로 직접 설치할 필요 없음                   |
 
 ## 시작하기
@@ -43,7 +43,7 @@ pnpm install                      # 워크스페이스 설치 + husky 훅 등록
 
 # server/.env, web/.env 를 직접 만든다. 변수는 server/README.md, web/README.md 표.
 
-pnpm docker:dev                   # Postgres(5432) + Adminer(8080)
+pnpm docker:dev                   # Postgres(5432) + Redis(6379) + Adminer(8080)
 pnpm db:push                      # 스키마를 로컬 DB 에 반영 (마이그레이션 파일 없이)
 
 pnpm dev                          # server(3000) + web(5173) 동시 실행
@@ -71,7 +71,7 @@ pnpm dev                          # server(3000) + web(5173) 동시 실행
 | `pnpm db:migrate`                                    | 마이그레이션 적용. 서버 기동도 같은 SQL을 한 번 적용한다 |
 | `pnpm db:push`                                       | 마이그레이션 없이 스키마 직접 반영 (로컬 전용)           |
 | `pnpm db:studio`                                     | Drizzle Studio                                           |
-| `pnpm docker:dev` / `docker:dev:down`                | 로컬 Postgres + Adminer                                  |
+| `pnpm docker:dev` / `docker:dev:down`                | 로컬 Postgres + Redis + Adminer                          |
 | `pnpm docker:prod`                                   | Nest 이미지 빌드 + Postgres 와 함께 기동                 |
 
 ## 코드 규칙
@@ -84,11 +84,12 @@ pnpm dev                          # server(3000) + web(5173) 동시 실행
 
 ## 배포 (요약)
 
-| 프로세스     | 어디에                                      | 비고                                                                                              |
-| ------------ | ------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| web          | Cloudflare Workers (`dayplace`)             | `https://dayplace.croffledev.kr`. `/api`는 Worker가 `https://api.dayplace.croffledev.kr`로 넘긴다 |
-| server (API) | Docker 한 대 (`docker/docker-compose.yaml`) | 이미지 `ghcr.io/team-croffle/dayplace`. 공개 호스트 `https://api.dayplace.croffledev.kr`          |
-| postgres     | 같은 compose                                |                                                                                                   |
-| collector    | Modal (`modal.Cron`)                        | 안 되면 GCP Cloud Run Job + Cloud Scheduler                                                       |
+| 프로세스     | 어디에                                              | 비고                                                                                              |
+| ------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| web          | Cloudflare Workers (`dayplace`)                     | `https://dayplace.croffledev.kr`. `/api`는 Worker가 `https://api.dayplace.croffledev.kr`로 넘긴다 |
+| server (API) | Docker 한 대 (`docker/docker-compose.yaml`)         | 이미지 `ghcr.io/team-croffle/dayplace`. 공개 호스트 `https://api.dayplace.croffledev.kr`          |
+| postgres     | 같은 compose                                        |                                                                                                   |
+| redis        | 같은 compose. `REDIS_URL`로 외부 Redis를 쓸 수 있다 | 전국 장소, 장소 상세, 특별전 목록                                                                 |
+| collector    | Modal (`modal.Cron`)                                | 안 되면 GCP Cloud Run Job + Cloud Scheduler                                                       |
 
-Redis 는 쓰지 않는다. 지도 원천 호출은 디바운스·bbox 로 줄이고, 댓글 초안은 브라우저 localStorage 에 둔다.
+`catalog:warm`이 Redis를 채운다. 화면 요청은 그 키를 읽는다. 수집 크론과는 아직 연결되어 있지 않다. 후기 초안은 브라우저 localStorage에 둔다.

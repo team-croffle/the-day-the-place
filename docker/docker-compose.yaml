@@ -28,6 +28,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_started
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -44,8 +46,14 @@ services:
       RESEND_FROM: ${RESEND_FROM:-onboarding@resend.dev}
       DATABASE_URL: >-
         postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-nest_vue}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
     ports:
       - '${SERVER_PORT:-3000}:3000'
+    networks: [nest-vue]
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
     networks: [nest-vue]
 
 volumes:

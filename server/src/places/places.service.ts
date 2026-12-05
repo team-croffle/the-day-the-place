@@ -1,5 +1,4 @@
 import {
-  KOREA_PLACES_BBOX,
   type MapPlacesQuery,
   type MapPlacesResponse,
   type PlaceDetail,
@@ -11,13 +10,17 @@ import {
   type RelicSearchHit,
   type RelicSummary,
 } from '@nest-vue/shared';
-import { BadGatewayException, Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadGatewayException,
+  Injectable,
+  NotFoundException,
+  ServiceUnavailableException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
-import { HeritageAdapter } from './adapters/heritage.adapter';
-import { TourAdapter } from './adapters/tour.adapter';
+import { CatalogStore, CatalogUnavailableError } from '../catalog/catalog.store';
 import { EmuseumCatalog, EmuseumError, isRelicId } from './emuseum';
-import { fetchMapPlaces } from './places-map';
+import { fetchMapPlaces, placesInBbox } from './places-map';
 import { searchTourPlaces } from './places-search';
 
 @Injectable()
@@ -25,33 +28,26 @@ export class PlacesService {
   private emuseumCatalog: EmuseumCatalog | null = null;
 
   constructor(
-    private readonly tourAdapter: TourAdapter,
-    private readonly heritageAdapter: HeritageAdapter,
+    private readonly catalog: CatalogStore,
     private readonly config: ConfigService,
   ) {}
 
   listMap(query: MapPlacesQuery): Promise<MapPlacesResponse> {
-    return fetchMapPlaces(query, (bbox) => this.tourAdapter.listByBbox(bbox));
+    return fetchMapPlaces(query, async (bbox) => {
+      const items = await this.catalog.places();
+      return placesInBbox(items, bbox);
+    });
   }
 
   search(query: PlaceSearchQuery): Promise<PlaceSearchResult> {
-    return searchTourPlaces(query, () => this.tourAdapter.listByBbox(KOREA_PLACES_BBOX));
+    return searchTourPlaces(query, () => this.catalog.places());
   }
 
   async getDetail(source: PlaceSource, id: string): Promise<PlaceDetail> {
     if (source !== 'tour') {
       throw new NotFoundException('Heritage place detail is not available');
     }
-    const detail = await this.tourAdapter.getByContentId(id);
-    if (!detail) {
-      throw new NotFoundException('Place not found');
-    }
-    try {
-      detail.designations = await this.heritageAdapter.findForPlace(detail.name, detail.address);
-    } catch {
-      detail.designations = null;
-    }
-    return detail;
+    return this.detail(id);
   }
 
   async searchRelics(page: number, name: string): Promise<Paginated<RelicSearchHit>> {
@@ -128,11 +124,26 @@ export class PlacesService {
   }
 
   private async museum(id: string): Promise<PlaceDetail> {
-    const place = await this.tourAdapter.getByContentId(id);
-    if (!place || place.kind !== 'museum') {
+    const place = await this.detail(id);
+    if (place.kind !== 'museum') {
       throw new NotFoundException('Place not found');
     }
     return place;
+  }
+
+  private async detail(id: string): Promise<PlaceDetail> {
+    try {
+      const place = await this.catalog.placeDetail(id);
+      if (!place) {
+        throw new NotFoundException('Place not found');
+      }
+      return place;
+    } catch (error) {
+      if (error instanceof CatalogUnavailableError) {
+        throw new ServiceUnavailableException(error.message);
+      }
+      throw error;
+    }
   }
 
   private emuseum(): EmuseumCatalog {

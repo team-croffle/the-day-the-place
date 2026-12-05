@@ -1,5 +1,6 @@
+import { CatalogUnavailableError } from '../catalog/catalog.store';
 import { TourAdapterError } from './adapters/tour.client';
-import { fetchMapPlaces, HERITAGE_MAP_SKIPPED } from './places-map';
+import { fetchMapPlaces, HERITAGE_MAP_SKIPPED, placesInBbox } from './places-map';
 
 const bbox = { swLat: 37.5, swLng: 126.9, neLat: 37.6, neLng: 127.1 };
 
@@ -36,5 +37,23 @@ describe('fetchMapPlaces', () => {
       items: null,
     });
     expect(result.heritage).toEqual(HERITAGE_MAP_SKIPPED);
+  });
+
+  it('does not turn a missing catalog into an empty list', async () => {
+    const result = await fetchMapPlaces(bbox, async () => {
+      throw new CatalogUnavailableError();
+    });
+
+    expect(result.tour).toEqual({
+      ok: false,
+      error: 'Catalog is not ready',
+      items: null,
+    });
+  });
+
+  it('keeps only places inside the requested bbox', () => {
+    const far = { ...museum, id: '2', globalId: 'tour:2', lat: 33.4, lng: 126.5 };
+
+    expect(placesInBbox([museum, far], bbox)).toEqual([museum]);
   });
 });

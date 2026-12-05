@@ -1,17 +1,18 @@
 # 아키텍처
 
-화면은 Cloudflare Workers, API와 Postgres는 팀 서버의 Docker, 수집기는 Modal이다. 장소, 전시정보(통합), 소장품은 요청할 때 읽고, 협회 글에서 만든 특별전만 DB에 남긴다.
+화면은 Cloudflare Workers, API와 Postgres·Redis는 팀 서버의 Docker, 수집기는 Modal이다. 화면의 장소·특별전은 Redis를 읽고, 소장품은 요청할 때 읽는다. 협회 글에서 만든 특별전만 DB에 남긴다. 전시정보(통합)과 Tour 상세는 갱신 명령이 Redis에 넣으며 DB에는 넣지 않는다.
 
 ## 시스템
 
 ![시스템 개요](./img/architecture/01-system-overview.jpg)
 
-| 구성 요소     | 실행 형태                                                       | 하는 일                                                |
-| ------------- | --------------------------------------------------------------- | ------------------------------------------------------ |
-| **web**       | Cloudflare Workers `dayplace`. `https://dayplace.croffledev.kr` | 지도, 박물관, 유적지, 특별전, 소장품                   |
-| **server**    | 팀 서버 Docker. Nest                                            | `/api`. TourAPI·전시정보(통합)·e뮤지엄을 대신 호출     |
-| **Postgres**  | 같은 compose. 포트는 망 안에만                                  | `exhibitions`, `collect_cursors`, `users`, `favorites` |
-| **collector** | Modal. 매일 03:00 Asia/Seoul                                    | 협회 글에서 전시를 골라 JSON을 서버에 보냄             |
+| 구성 요소     | 실행 형태                                                       | 하는 일                                                        |
+| ------------- | --------------------------------------------------------------- | -------------------------------------------------------------- |
+| **web**       | Cloudflare Workers `dayplace`. `https://dayplace.croffledev.kr` | 지도, 박물관, 유적지, 특별전, 소장품                           |
+| **server**    | 팀 서버 Docker. Nest                                            | `/api`. 목록과 장소 상세는 Redis. 소장품은 e뮤지엄을 대신 호출 |
+| **Postgres**  | 같은 compose. 포트는 망 안에만                                  | `exhibitions`, `collect_cursors`, `users`, `favorites`         |
+| **Redis**     | 같은 compose. 포트는 망 안에만. `REDIS_URL`로 바꿀 수 있다      | 전국 장소, 장소 상세, 특별전 목록                              |
+| **collector** | Modal. 매일 03:00 Asia/Seoul                                    | 협회 글에서 전시를 골라 JSON을 서버에 보냄                     |
 
 브라우저는 `https://dayplace.croffledev.kr`의 `/api`로 요청하고, Worker가 `https://api.dayplace.croffledev.kr`로 넘긴다. Modal은 그 API 호스트를 직접 호출한다. Postgres `5432`는 인터넷에 열지 않는다.
 
@@ -20,12 +21,12 @@
 ![전시 조회](./img/architecture/02-exhibition-read.png)
 
 1. 화면이 `GET /api/exhibitions`를 호출한다.
-2. Nest가 Postgres의 수집 행을 읽는다.
-3. Nest가 전시정보(통합) `API_CCA_145`를 읽는다. 메모리가 비어 있으면 그 요청이 목록을 채우고, 받은 시각부터 24시간 둔다. 이 결과는 DB에 넣지 않는다.
-4. 수집 행 가운데 통합 목록과 같은 전시는 빼고, 통합 행을 더한다.
-5. 종료된 행과 박물관·기념관·전시관이 아닌 기관을 뺀다. 예정·진행은 시작일과 오늘로 다시 계산한다. 지역은 기관 이름이 아니라, 그 기관과 같은 장소의 주소로 거른다.
+2. Nest가 Redis의 특별전 목록을 읽는다. 없으면 503이고, 그 요청이 전시정보(통합)을 부르지 않는다.
+3. 종료된 행과 박물관·기념관·전시관이 아닌 기관을 뺀다. 예정·진행은 시작일과 오늘로 다시 계산한다. 지역은 갱신 때 붙여 둔 주소로 거른다.
 
-장소 핀은 이 경로와 따로다. `GET /api/places/map`이 TourAPI를 읽고, 장소 표는 없다.
+그 목록은 `catalog:warm`이 만든다. Postgres 수집 행과 전시정보(통합)을 합치고, 전국 Tour 장소로 지역을 붙인 뒤 Redis에 넣는다. 전시정보(통합) 응답 자체는 DB에 넣지 않는다. 이 명령은 수집 크론과 아직 연결되어 있지 않다.
+
+장소 핀은 `GET /api/places/map`이 Redis의 전국 장소 목록을 읽는다. 장소 표는 없다. 장소 상세는 `catalog:place:tour:{id}`다.
 
 ## 수집
 
@@ -36,7 +37,7 @@
 - 한국박물관협회 회원관 소식. <https://museum.or.kr/museums_news/>
 - 뮤지엄뉴스 전시. <https://museumnews.kr/category/exhibition/>
 
-전시정보(통합)은 수집하지 않는다. 화면이 그 API를 직접 읽는다.
+전시정보(통합)은 수집하지 않는다. 갱신 명령이 그 API를 읽어 Redis에 넣는다.
 
 1. Modal이 `GET /api/collector/cursor`로 출처마다 마지막으로 본 글 번호와, Gemini에 못 보낸 글 번호를 읽는다. 헤더는 `X-Collector-Secret`이다.
 2. 그 번호보다 새로운 글과, 못 보낸 번호의 글을 연다. 요청은 1초에 한 번보다 촘촘하지 않고, User-Agent는 `geunal-collector`다.
