@@ -45,6 +45,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      redis:
+        condition: service_started
     environment:
       NODE_ENV: development
       PORT: 3000
@@ -52,6 +54,7 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
       DATABASE_URL: >-
         postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-nest_vue}
+      REDIS_URL: redis://redis:6379
     ports:
       - '${SERVER_PORT:-3000}:3000'
     volumes:
@@ -62,6 +65,13 @@ services:
       - /app/shared/node_modules
       - /app/server/dist
     command: pnpm --filter @nest-vue/server dev
+    networks: [nest-vue-dev]
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
     networks: [nest-vue-dev]
 
 volumes:

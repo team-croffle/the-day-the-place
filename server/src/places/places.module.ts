@@ -8,6 +8,6 @@ import { PlacesService } from './places.service';
 @Module({
   controllers: [PlacesController],
   providers: [PlacesService, TourAdapter, HeritageAdapter],
-  exports: [PlacesService, TourAdapter],
+  exports: [PlacesService, TourAdapter, HeritageAdapter],
 })
 export class PlacesModule {}
