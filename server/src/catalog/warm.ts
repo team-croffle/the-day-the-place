@@ -4,15 +4,16 @@ import { NestFactory } from '@nestjs/core';
 
 import { AppModule } from '../app.module';
 import { PlacesModule } from '../places/places.module';
+import { CATALOG_REFRESH_DISABLED } from './catalog-refresh';
 import { CatalogWarmService } from './catalog-warm.service';
 
 @Module({
   imports: [AppModule, PlacesModule],
-  providers: [CatalogWarmService],
 })
 class CatalogWarmModule {}
 
 async function main(): Promise<void> {
+  process.env[CATALOG_REFRESH_DISABLED] = '1';
   const logger = new Logger('CatalogWarm');
   let app: INestApplicationContext | undefined;
   try {
