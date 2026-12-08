@@ -3,6 +3,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { count as sqlCount, eq, inArray, sql } from 'drizzle-orm';
 
+import { CatalogRefreshService } from '../catalog/catalog-refresh.service';
 import { DRIZZLE } from '../database/database.constants';
 import type { DrizzleDb } from '../database/database.module';
 import { collectCursors, collectPending, exhibitions } from '../database/schema';
@@ -27,6 +28,7 @@ export class CollectorService {
   constructor(
     @Inject(DRIZZLE) private readonly db: DrizzleDb,
     private readonly config: ConfigService,
+    private readonly catalogRefresh: CatalogRefreshService,
   ) {}
 
   async readCursor(): Promise<CollectorCursor> {
@@ -61,7 +63,7 @@ export class CollectorService {
     const culture = await this.cultureList(today);
     const drafts = draftsNotInCulture(body.drafts, culture);
     const collectedAt = new Date();
-    return this.db.transaction(async (tx) => {
+    const deleted = await this.db.transaction(async (tx) => {
       for (const draft of drafts) {
         // 같은 연결의 트랜잭션이라 한 건씩 넣는다. 바로 앞에서 넣은 행도 비교에 들어간다.
         // eslint-disable-next-line no-await-in-loop
@@ -122,6 +124,8 @@ export class CollectorService {
       }
       return rowCount(removed);
     });
+    this.catalogRefresh.kick();
+    return deleted;
   }
 
   private async cultureList(today: string): Promise<{ placeName: string; title: string }[]> {

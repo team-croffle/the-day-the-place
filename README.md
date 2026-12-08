@@ -92,4 +92,4 @@ pnpm dev                          # server(3000) + web(5173) 동시 실행
 | redis        | 같은 compose. `REDIS_URL`로 외부 Redis를 쓸 수 있다 | 전국 장소, 장소 상세, 특별전 목록                                                                 |
 | collector    | Modal (`modal.Cron`)                                | 안 되면 GCP Cloud Run Job + Cloud Scheduler                                                       |
 
-`catalog:warm`이 Redis를 채운다. 화면 요청은 그 키를 읽는다. 수집 크론과는 아직 연결되어 있지 않다. 후기 초안은 브라우저 localStorage에 둔다.
+Redis가 비어 있으면 API가 켜질 때 카탈로그를 백그라운드로 채운다. 수집이 끝난 뒤와 23시간마다도 다시 채운다. 화면 요청은 그 키를 읽는다. 후기 초안은 브라우저 localStorage에 둔다.
