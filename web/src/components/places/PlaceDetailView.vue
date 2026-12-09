@@ -987,7 +987,10 @@ watch(
               class="border-line rounded-lg border bg-white p-5 text-sm"
             >
               <h2 class="font-semibold">{{ t('places.designations') }}</h2>
-              <p v-if="!place.designations" class="text-muted mt-3">
+              <p v-if="place.designations === undefined" class="text-muted mt-3">
+                {{ t('places.designationsPending') }}
+              </p>
+              <p v-else-if="place.designations === null" class="text-muted mt-3">
                 {{ t('places.designationsError') }}
               </p>
               <p v-else-if="place.designations.length === 0" class="text-muted mt-3">
