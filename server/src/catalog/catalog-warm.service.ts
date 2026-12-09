@@ -1,22 +1,14 @@
-import {
-  exhibitionRegion,
-  KOREA_PLACES_BBOX,
-  type Exhibition,
-  type ExhibitionVenue,
-  type PlaceSummary,
-} from '@nest-vue/shared';
+import { KOREA_PLACES_BBOX, type Exhibition, type PlaceSummary } from '@nest-vue/shared';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
 import { DRIZZLE } from '../database/database.constants';
 import type { DrizzleDb } from '../database/database.module';
 import { type ExhibitionRow, exhibitions } from '../database/schema';
-import {
-  fetchCultureExhibitions,
-  omitRowsCoveredByCulture,
-} from '../exhibitions/culture-exhibitions';
+import { fetchCultureExhibitions } from '../exhibitions/culture-exhibitions';
 import { HeritageAdapter } from '../places/adapters/heritage.adapter';
 import { TourAdapter } from '../places/adapters/tour.adapter';
+import { keepExhibitionKey, mergeExhibitionCatalog } from './catalog-warm-plan';
 import { CatalogStore } from './catalog.store';
 
 const DETAIL_BATCH = 4;
@@ -24,6 +16,7 @@ const DETAIL_BATCH = 4;
 export interface CatalogWarmResult {
   places: number;
   exhibitions: number;
+  exhibitionsKept: boolean;
   details: number;
   kept: number;
 }
@@ -42,30 +35,34 @@ export class CatalogWarmService {
 
   async run(): Promise<CatalogWarmResult> {
     const places = await this.tour.listByBbox(KOREA_PLACES_BBOX);
-    const rows = await this.exhibitions(places);
-    await this.catalog.replaceExhibitions(rows);
+    const exhibitionWrite = await this.writeExhibitions(places);
     await this.catalog.replacePlaces(places);
     const details = await this.warmDetails(places);
     return {
       places: places.length,
-      exhibitions: rows.length,
+      exhibitions: exhibitionWrite.exhibitions,
+      exhibitionsKept: exhibitionWrite.exhibitionsKept,
       details: details.stored,
       kept: details.kept,
     };
   }
 
-  private async exhibitions(places: readonly PlaceSummary[]): Promise<Exhibition[]> {
+  private async writeExhibitions(
+    places: readonly PlaceSummary[],
+  ): Promise<{ exhibitions: number; exhibitionsKept: boolean }> {
+    const culture = await this.cultureOrNull();
+    const keyExists = culture === null ? await this.catalog.hasExhibitions() : false;
+    if (keepExhibitionKey(culture === null, keyExists)) {
+      this.logger.warn('전시정보(통합) 실패로 특별전 키를 유지합니다');
+      return { exhibitions: 0, exhibitionsKept: true };
+    }
     const stored = (await this.db.select().from(exhibitions)).map(toExhibition);
-    const culture = await this.cultureRows();
-    const venues: ExhibitionVenue[] = places.map((place) => ({
-      source: place.source,
-      id: place.id,
-      name: place.name,
-      address: place.address,
-    }));
-    return [...omitRowsCoveredByCulture(stored, culture), ...culture].map((row) =>
-      Object.assign(row, { region: exhibitionRegion(row, venues) }),
-    );
+    const rows = mergeExhibitionCatalog(stored, culture ?? [], places);
+    if (culture === null) {
+      this.logger.warn('전시정보(통합) 실패, 수집 행만 특별전 키로 저장합니다');
+    }
+    await this.catalog.replaceExhibitions(rows);
+    return { exhibitions: rows.length, exhibitionsKept: false };
   }
 
   private async cultureRows(): Promise<Exhibition[]> {
@@ -76,6 +73,16 @@ export class CatalogWarmService {
     const rows = await fetchCultureExhibitions(apiKey, seoulToday());
     this.logger.log(`전시정보(통합) ${rows.length}건`);
     return rows;
+  }
+
+  private async cultureOrNull(): Promise<Exhibition[] | null> {
+    try {
+      return await this.cultureRows();
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : 'unknown';
+      this.logger.warn(`전시정보(통합) 조회 실패: ${reason}`);
+      return null;
+    }
   }
 
   private async warmDetails(

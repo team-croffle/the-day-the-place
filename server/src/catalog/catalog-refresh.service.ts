@@ -6,6 +6,7 @@ import {
   kickWarm,
   type WarmRun,
 } from './catalog-refresh';
+import { formatWarmCounts } from './catalog-warm-plan';
 import { CatalogWarmService } from './catalog-warm.service';
 import { CatalogStore, CatalogUnavailableError } from './catalog.store';
 
@@ -56,9 +57,7 @@ export class CatalogRefreshService implements OnApplicationBootstrap, OnModuleDe
   private async execute(): Promise<void> {
     try {
       const result = await this.warm.run();
-      this.logger.log(
-        `장소 ${result.places}건, 특별전 ${result.exhibitions}건, 상세 ${result.details}건, 유지 ${result.kept}건`,
-      );
+      this.logger.log(formatWarmCounts(result));
     } catch (error) {
       const reason = error instanceof Error ? error.message : 'unknown';
       this.logger.warn(`카탈로그 갱신 실패: ${reason}`);

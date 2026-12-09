@@ -5,6 +5,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../app.module';
 import { PlacesModule } from '../places/places.module';
 import { CATALOG_REFRESH_DISABLED } from './catalog-refresh';
+import { formatWarmCounts } from './catalog-warm-plan';
 import { CatalogWarmService } from './catalog-warm.service';
 
 @Module({
@@ -22,9 +23,7 @@ async function main(): Promise<void> {
     });
     app.enableShutdownHooks();
     const result = await app.get(CatalogWarmService).run();
-    logger.log(
-      `장소 ${result.places}건, 특별전 ${result.exhibitions}건, 상세 ${result.details}건, 유지 ${result.kept}건`,
-    );
+    logger.log(formatWarmCounts(result));
   } catch (error) {
     logger.error(error instanceof Error ? error.message : 'catalog warm failed');
     process.exitCode = 1;
