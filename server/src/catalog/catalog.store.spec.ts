@@ -45,6 +45,7 @@ describe('CatalogStore', () => {
 
     await expect(store.places()).rejects.toBeInstanceOf(CatalogUnavailableError);
     await expect(store.exhibitions()).rejects.toBeInstanceOf(CatalogUnavailableError);
+    await expect(store.hasExhibitions()).resolves.toBe(false);
   });
 
   it('replaces a list only after the next key is written', async () => {
@@ -77,9 +78,11 @@ describe('CatalogStore', () => {
     const store = new CatalogStore(redis);
 
     await expect(store.exhibitions()).rejects.toBeInstanceOf(CatalogUnavailableError);
+    await expect(store.hasExhibitions()).resolves.toBe(true);
 
     redis.failGet = true;
     await expect(store.places()).rejects.toBeInstanceOf(CatalogUnavailableError);
+    await expect(store.hasExhibitions()).rejects.toBeInstanceOf(CatalogUnavailableError);
     await expect(store.placeDetail(place.id)).rejects.toBeInstanceOf(CatalogUnavailableError);
   });
 });

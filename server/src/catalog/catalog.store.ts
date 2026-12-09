@@ -29,6 +29,12 @@ export class CatalogStore {
     return this.readJson<Exhibition[]>(EXHIBITIONS_KEY);
   }
 
+  /** 키 문자열만 본다. 없으면 false, 연결이 끊기면 예외다. JSON이 깨져 있어도 키는 있는 것이다. */
+  async hasExhibitions(): Promise<boolean> {
+    const raw = await this.read(EXHIBITIONS_KEY);
+    return raw !== null;
+  }
+
   /** 키가 없으면 null. 연결이 끊기거나 JSON이 깨지면 예외다. */
   async placeDetail(id: string): Promise<PlaceDetail | null> {
     const raw = await this.read(placeDetailKey(id));
