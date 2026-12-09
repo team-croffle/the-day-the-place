@@ -9,7 +9,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
-import { requireRedisUrl, startRedis } from './catalog-redis';
+import { requireRedisUrl, startRedis, stopRedis, watchRedisConnection } from './catalog-redis';
 import { CATALOG_REDIS, CatalogStore, type CatalogKeyValue } from './catalog.store';
 
 class CatalogRedisLifecycle implements OnModuleInit, OnApplicationShutdown {
@@ -18,17 +18,16 @@ class CatalogRedisLifecycle implements OnModuleInit, OnApplicationShutdown {
   constructor(@Inject(CATALOG_REDIS) private readonly redis: Redis) {}
 
   onModuleInit(): void {
-    startRedis(this.redis, (error) => {
-      const reason = error instanceof Error ? error.message : 'unknown';
-      this.logger.warn(`Redis 연결 실패. 재연결에 맡깁니다: ${reason}`);
+    const watch = watchRedisConnection(this.redis, (message) => {
+      this.logger.warn(message);
+    });
+    startRedis(this.redis, () => {
+      watch.fail();
     });
   }
 
   async onApplicationShutdown(): Promise<void> {
-    if (this.redis.status === 'end') {
-      return;
-    }
-    await this.redis.quit();
+    await stopRedis(this.redis);
   }
 }
 
