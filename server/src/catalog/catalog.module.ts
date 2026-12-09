@@ -1,16 +1,27 @@
-import { Global, Inject, Module, OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
+import {
+  Global,
+  Inject,
+  Logger,
+  Module,
+  OnApplicationShutdown,
+  OnModuleInit,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
+import { requireRedisUrl, startRedis } from './catalog-redis';
 import { CATALOG_REDIS, CatalogStore, type CatalogKeyValue } from './catalog.store';
 
 class CatalogRedisLifecycle implements OnModuleInit, OnApplicationShutdown {
+  private readonly logger = new Logger(CatalogRedisLifecycle.name);
+
   constructor(@Inject(CATALOG_REDIS) private readonly redis: Redis) {}
 
-  async onModuleInit(): Promise<void> {
-    if (this.redis.status === 'wait') {
-      await this.redis.connect();
-    }
+  onModuleInit(): void {
+    startRedis(this.redis, (error) => {
+      const reason = error instanceof Error ? error.message : 'unknown';
+      this.logger.warn(`Redis 연결 실패. 재연결에 맡깁니다: ${reason}`);
+    });
   }
 
   async onApplicationShutdown(): Promise<void> {
@@ -28,10 +39,7 @@ class CatalogRedisLifecycle implements OnModuleInit, OnApplicationShutdown {
       provide: CATALOG_REDIS,
       inject: [ConfigService],
       useFactory: (config: ConfigService): CatalogKeyValue => {
-        const url = config.get<string>('REDIS_URL', '').trim();
-        if (url === '') {
-          throw new Error('REDIS_URL is required');
-        }
+        const url = requireRedisUrl(config.get<string>('REDIS_URL'));
         return new Redis(url, {
           lazyConnect: true,
           maxRetriesPerRequest: 2,
