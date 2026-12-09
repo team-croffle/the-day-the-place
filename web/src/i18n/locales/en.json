@@ -174,8 +174,8 @@
     "relicMaterial": "Material",
     "designations": "National heritage here",
     "noDesignations": "No national heritage matched this name.",
-    "designationsPending": "National heritage here has not been read yet.",
-    "designationsError": "National heritage here could not be loaded.",
+    "designationsPending": "Loading.",
+    "designationsError": "Lookup failed.",
     "detailCta": "View details",
     "tab": {
       "intro": "About",
