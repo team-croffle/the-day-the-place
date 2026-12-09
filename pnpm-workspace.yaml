@@ -22,8 +22,12 @@ overrides:
   # 4.2.0부터 나온 프로토타입 오염. 패치 릴리스가 없어 영향 범위 밖인 4.1.2로 내린다.
   deepmerge: 4.1.2
   esbuild: 0.28.2
-  minimatch: 11.0.4
-  glob: 14.0.3
+  # 11.0.7 이하는 패턴 처리에서 과도한 시간과 메모리를 쓴다.
+  minimatch: 11.0.12
+  # 14.0.5 이하는 ignore 패턴 한계가 빠져 있다.
+  glob: 14.0.9
+  # 7.1.1 미만은 Windows에서 명령 인자를 잘못 넘긴다. 8은 호출 방식이 달라 7에 둔다.
+  cross-spawn@7: 7.1.2
 
 minimumReleaseAgeExclude:
   - '@oxfmt/binding-android-arm-eabi@0.66.0'
@@ -68,3 +72,5 @@ minimumReleaseAgeExclude:
   - oxfmt@0.66.0
   - oxlint@1.81.0
   - vue-router@5.3.1
+  - glob@14.0.9
+  - minimatch@11.0.12
