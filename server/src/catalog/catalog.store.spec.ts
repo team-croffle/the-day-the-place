@@ -24,6 +24,40 @@ class MemoryRedis implements CatalogKeyValue {
     this.values.delete(key);
     this.values.set(newKey, value);
   }
+
+  async del(keys: readonly string[]): Promise<void> {
+    for (const key of keys) {
+      this.values.delete(key);
+    }
+  }
+
+  async keys(pattern: string): Promise<string[]> {
+    const prefix = pattern.endsWith('*') ? pattern.slice(0, -1) : pattern;
+    return [...this.values.keys()].filter((key) => key.startsWith(prefix));
+  }
+
+  async setIfAbsent(key: string, value: string): Promise<boolean> {
+    if (this.values.has(key)) {
+      return false;
+    }
+    this.values.set(key, value);
+    return true;
+  }
+
+  async refreshIfValue(key: string, value: string): Promise<boolean> {
+    if (this.values.get(key) !== value) {
+      return false;
+    }
+    return true;
+  }
+
+  async deleteIfValue(key: string, value: string): Promise<boolean> {
+    if (this.values.get(key) !== value) {
+      return false;
+    }
+    this.values.delete(key);
+    return true;
+  }
 }
 
 const place = {

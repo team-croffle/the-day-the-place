@@ -9,9 +9,16 @@ import { fetchCultureExhibitions } from '../exhibitions/culture-exhibitions';
 import { HeritageAdapter } from '../places/adapters/heritage.adapter';
 import { TourAdapter } from '../places/adapters/tour.adapter';
 import { exhibitionWritePlan } from './catalog-warm-plan';
+import {
+  DETAIL_ATTEMPTS,
+  DETAIL_GAP_MS,
+  DETAIL_REFRESH_PER_RUN,
+  isTourRateLimited,
+  planDetailWork,
+  retryDetail,
+  seoulDayIndex,
+} from './catalog-worker-plan';
 import { CatalogStore } from './catalog.store';
-
-const DETAIL_BATCH = 4;
 
 export interface CatalogWarmResult {
   places: number;
@@ -36,6 +43,9 @@ export class CatalogWarmService {
   async run(): Promise<CatalogWarmResult> {
     const places = await this.tour.listByBbox(KOREA_PLACES_BBOX);
     const culture = await this.cultureOrNull();
+    if (culture !== null) {
+      await this.catalog.replaceCulture(culture);
+    }
     const keyExists = culture === null ? await this.catalog.hasExhibitions() : false;
     const stored =
       culture === null && keyExists
@@ -91,47 +101,78 @@ export class CatalogWarmService {
   private async warmDetails(
     places: readonly PlaceSummary[],
   ): Promise<{ stored: number; kept: number }> {
+    const storedIds = await this.catalog.placeDetailIds();
+    const plan = planDetailWork(
+      places.map((place) => place.id),
+      storedIds,
+      DETAIL_REFRESH_PER_RUN,
+      seoulDayIndex(new Date()),
+    );
+    await this.catalog.deletePlaceDetails(plan.deleteIds);
+    const byId = new Map(places.map((place) => [place.id, place]));
     let stored = 0;
     let kept = 0;
-    for (let index = 0; index < places.length; index += DETAIL_BATCH) {
-      const batch = places.slice(index, index + DETAIL_BATCH);
-      // Tour를 장소 수만큼 부르므로 한 묶음만 연다.
-      // eslint-disable-next-line no-await-in-loop
-      const outcomes = await Promise.all(batch.map((place) => this.warmOne(place)));
-      for (const outcome of outcomes) {
-        if (outcome) {
-          stored += 1;
-        } else {
-          kept += 1;
-        }
+    for (const id of plan.fetchIds) {
+      const place = byId.get(id);
+      if (!place) {
+        continue;
       }
+      // 한 장소의 Tour 호출이 끝난 뒤에 다음 장소를 연다.
+      // eslint-disable-next-line no-await-in-loop
+      const wrote = await this.warmOne(place);
+      if (wrote) {
+        stored += 1;
+      } else {
+        kept += 1;
+      }
+      // eslint-disable-next-line no-await-in-loop
+      await delay(DETAIL_GAP_MS);
     }
     return { stored, kept };
   }
 
   /** 상세를 못 읽으면 false. 그 키는 어제 값으로 남는다. */
   private async warmOne(place: PlaceSummary): Promise<boolean> {
-    try {
-      const detail = await this.tour.getByContentId(place.id);
-      if (!detail) {
-        this.logger.warn(`상세 없음 ${place.id}`);
+    for (let attempt = 1; attempt <= DETAIL_ATTEMPTS; attempt += 1) {
+      try {
+        const detail = await this.tour.getByContentId(place.id);
+        if (!detail) {
+          this.logger.warn(`상세 없음 ${place.id}`);
+          return false;
+        }
+        try {
+          detail.designations = await this.heritage.findForPlace(detail.name, detail.address);
+        } catch (error) {
+          const reason = error instanceof Error ? error.message : 'unknown';
+          this.logger.warn(`국가유산 조회 실패 ${place.id}: ${reason}`);
+          detail.designations = null;
+        }
+        await this.catalog.putPlaceDetail(detail);
+        return true;
+      } catch (error) {
+        if (retryDetail(attempt, error)) {
+          this.logger.warn(`상세 재시도 ${place.id}: ${messageOf(error)}`);
+          // eslint-disable-next-line no-await-in-loop
+          await delay(DETAIL_GAP_MS * attempt);
+          continue;
+        }
+        const limited = isTourRateLimited(error) ? '제한' : '유지';
+        this.logger.warn(`상세 ${limited} ${place.id}: ${messageOf(error)}`);
         return false;
       }
-      try {
-        detail.designations = await this.heritage.findForPlace(detail.name, detail.address);
-      } catch (error) {
-        const reason = error instanceof Error ? error.message : 'unknown';
-        this.logger.warn(`국가유산 조회 실패 ${place.id}: ${reason}`);
-        detail.designations = null;
-      }
-      await this.catalog.putPlaceDetail(detail);
-      return true;
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : 'unknown';
-      this.logger.warn(`상세 유지 ${place.id}: ${reason}`);
-      return false;
     }
+    return false;
   }
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
+}
+
+function messageOf(error: unknown): string {
+  return error instanceof Error ? error.message : 'unknown';
 }
 
 function seoulToday(): string {

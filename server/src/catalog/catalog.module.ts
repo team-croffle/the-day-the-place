@@ -9,8 +9,19 @@ import {
 import { ConfigService } from '@nestjs/config';
 import Redis from 'ioredis';
 
-import { requireRedisUrl, startRedis, stopRedis, watchRedisConnection } from './catalog-redis';
-import { CATALOG_REDIS, CatalogStore, type CatalogKeyValue } from './catalog.store';
+import { HeritageAdapter } from '../places/adapters/heritage.adapter';
+import { TourAdapter } from '../places/adapters/tour.adapter';
+import { CatalogMergeService } from './catalog-merge.service';
+import {
+  RedisCatalogClient,
+  requireRedisUrl,
+  startRedis,
+  stopRedis,
+  watchRedisConnection,
+} from './catalog-redis';
+import { CatalogWarmService } from './catalog-warm.service';
+import { CatalogWorkerService } from './catalog-worker.service';
+import { CATALOG_REDIS, CatalogStore } from './catalog.store';
 
 class CatalogRedisLifecycle implements OnModuleInit, OnApplicationShutdown {
   private readonly logger = new Logger(CatalogRedisLifecycle.name);
@@ -37,7 +48,7 @@ class CatalogRedisLifecycle implements OnModuleInit, OnApplicationShutdown {
     {
       provide: CATALOG_REDIS,
       inject: [ConfigService],
-      useFactory: (config: ConfigService): CatalogKeyValue => {
+      useFactory: (config: ConfigService): Redis => {
         const url = requireRedisUrl(config.get<string>('REDIS_URL'));
         return new Redis(url, {
           lazyConnect: true,
@@ -50,9 +61,14 @@ class CatalogRedisLifecycle implements OnModuleInit, OnApplicationShutdown {
     {
       provide: CatalogStore,
       inject: [CATALOG_REDIS],
-      useFactory: (redis: CatalogKeyValue) => new CatalogStore(redis),
+      useFactory: (redis: Redis) => new CatalogStore(new RedisCatalogClient(redis)),
     },
+    TourAdapter,
+    HeritageAdapter,
+    CatalogWarmService,
+    CatalogMergeService,
+    CatalogWorkerService,
   ],
-  exports: [CatalogStore],
+  exports: [CatalogStore, CatalogMergeService, CatalogWarmService, CatalogWorkerService],
 })
 export class CatalogModule {}
