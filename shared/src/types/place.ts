@@ -17,7 +17,10 @@ export interface PlaceSummary {
   category: string;
   summary: string;
   hours?: string;
+  /** 상세 큰 사진. 원본이 없으면 작은 사진. */
   image?: string;
+  /** 목록·카드용 작은 사진. 원본을 이 칸에 넣지 않는다. */
+  thumbnail?: string;
 }
 
 /** 국가유산 지정 한 줄. 핀이 아니라 그 장소 상세의 목록이다. */
