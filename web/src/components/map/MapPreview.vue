@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { PLACE_KIND_LABELS, type PlaceKind, type PlaceSummary } from '@nest-vue/shared';
+import {
+  PLACE_KIND_LABELS,
+  placeListImage,
+  type PlaceKind,
+  type PlaceSummary,
+} from '@nest-vue/shared';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
@@ -67,8 +72,8 @@ const kindText = computed(() => kindLabel(props.place.kind));
   <aside class="border-line bg-paper flex h-full w-80 min-w-80 shrink-0 flex-col border-l">
     <div class="stripe-light relative h-48 shrink-0 overflow-hidden">
       <img
-        v-if="place.image"
-        :src="place.image"
+        v-if="placeListImage(place)"
+        :src="placeListImage(place)"
         :alt="place.name"
         class="h-full w-full object-cover"
       />
@@ -123,9 +128,11 @@ const kindText = computed(() => kindLabel(props.place.kind));
                 aria-hidden="true"
               >
                 <img
-                  v-if="item.image"
-                  :src="item.image"
+                  v-if="placeListImage(item)"
+                  :src="placeListImage(item)"
                   :alt="''"
+                  loading="lazy"
+                  decoding="async"
                   class="h-full w-full object-cover"
                 />
               </span>

@@ -1,5 +1,6 @@
 export * from './constants/api';
 export * from './exhibitions-list';
+export * from './place-list-image';
 export * from './constants/place-categories';
 export * from './types/api';
 export * from './types/collector-status';
