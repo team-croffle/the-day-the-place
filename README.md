@@ -84,13 +84,13 @@ pnpm dev                          # server(3000) + web(5173) 동시 실행
 
 ## 배포 (요약)
 
-| 프로세스       | 어디에                                              | 비고                                                                                              |
-| -------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| web            | Cloudflare Workers (`dayplace`)                     | `https://dayplace.croffledev.kr`. `/api`는 Worker가 `https://api.dayplace.croffledev.kr`로 넘긴다 |
-| server (API)   | Docker 한 대 (`docker/docker-compose.yaml`)         | 이미지 `ghcr.io/team-croffle/dayplace`. 공개 호스트 `https://api.dayplace.croffledev.kr`          |
-| postgres       | 같은 compose                                        |                                                                                                   |
-| redis          | 같은 compose. `REDIS_URL`로 외부 Redis를 쓸 수 있다 | 전국 장소, 장소 상세, 특별전 목록. 데이터 볼륨을 둔다                                             |
-| catalog-worker | 같은 compose, API와 같은 이미지                     | 서울 04:00에 카탈로그를 채운다. API 헬스체크는 끈다                                               |
-| collector      | Modal (`modal.Cron`)                                | 안 되면 GCP Cloud Run Job + Cloud Scheduler                                                       |
+| 프로세스       | 어디에                                              | 비고                                                                                                                                           |
+| -------------- | --------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| web            | Cloudflare Workers (`dayplace`)                     | `https://dayplace.croffledev.kr`. `/api`는 `worker/index.mjs`가 `https://api.dayplace.croffledev.kr`로 넘긴다. 허용한 공개 GET은 60초 보관한다 |
+| server (API)   | Docker 한 대 (`docker/docker-compose.yaml`)         | 이미지 `ghcr.io/team-croffle/dayplace`. 공개 호스트 `https://api.dayplace.croffledev.kr`                                                       |
+| postgres       | 같은 compose                                        |                                                                                                                                                |
+| redis          | 같은 compose. `REDIS_URL`로 외부 Redis를 쓸 수 있다 | 전국 장소, 장소 상세, 특별전 목록. 데이터 볼륨을 둔다                                                                                          |
+| catalog-worker | 같은 compose, API와 같은 이미지                     | 서울 04:00에 카탈로그를 채운다. API 헬스체크는 끈다                                                                                            |
+| collector      | Modal (`modal.Cron`)                                | 안 되면 GCP Cloud Run Job + Cloud Scheduler                                                                                                    |
 
 화면 요청은 Redis만 읽는다. 채우기는 같은 compose의 상주 작업자가 서울 04:00에 한다. 로컬 `pnpm dev`도 그 작업자를 같이 켠다. 후기 초안은 브라우저 localStorage에 둔다.

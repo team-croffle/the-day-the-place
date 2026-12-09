@@ -8,9 +8,10 @@
 
 네 덩어리다. `shared`가 가운데에서 타입과 상수를 대고, `server`와 `web`이 그것을 같이 쓴다.
 
-운영에서는 `dayplace.croffledev.kr`의 Cloudflare Worker가 화면을 제공한다.
+운영에서는 `dayplace.croffledev.kr`의 Cloudflare가 화면을 제공한다.
 `/api`와 `/api/*`는 `worker/index.mjs`가 홈랩의 `https://api.dayplace.croffledev.kr`로
-경로를 유지해 전달한다. 나머지는 `ASSETS` 바인딩으로 정적 파일과 SPA 폴백을 제공한다.
+경로를 유지해 전달한다. 지도, 검색, 특별전 목록·상세, 장소 상세, 소장품 그림은 같은 주소를 60초 보관한다.
+나머지는 `ASSETS` 바인딩으로 정적 파일과 SPA 폴백을 제공한다.
 
 ```
 사용자 ─→ web (Vue 3 + Vite, :5173)
@@ -39,7 +40,7 @@
 the-day-the-place/
 ├─ AGENTS.md                에이전트 운영 규칙
 ├─ wrangler.jsonc           정적 파일·SPA 폴백·API 우선 실행 설정
-├─ worker/index.mjs         운영 /api 프록시, 나머지는 ASSETS로 전달
+├─ worker/index.mjs         운영 /api 프록시. 허용한 공개 GET은 60초 보관. 나머지는 ASSETS
 ├─ .ai/                     에이전트가 보는 로컬 자료. .gitignore
 │  ├─ ROADMAP.md            내부 로드맵 (버전별 계획)
 │  ├─ DEPLOY.md             Cloudflare · Docker · Modal 배포 메모
@@ -321,6 +322,7 @@ DB에 남는 수집 결과는 추출된 전시 행과 출처별 마지막 글 �
 - `/admin`은 회원과 수집 숫자를 본다. `GET /api/collector/cursor`의 대기 글 목록과 수집 비밀은 이 화면에 주지 않는다. `POST /api/users`는 비밀번호 없는 행을 만들 수 있어 관리 화면은 부르지 않는다.
 - `web/src/typed-router.d.ts`는 생성물이고 gitignore 대상이다. 없다고 만들지 않는다.
 - CI는 Python을 검사하지 않는다. collector를 건드리면 `pnpm lint:py`·`typecheck:py`·`test:py`를 직접 돌려야 한다.
+- `worker/index.mjs`는 응답 헤더만으로 담지 않는다. 지도·검색·특별전 목록과 상세·장소 상세·소장품 그림 GET만 60초 보관하고, 쿼리 순서는 한 키로 모은다. 후기, 관심 요약, 소장품 목록·상세는 빼 둔다. 200이 아니거나 Set-Cookie가 있으면 담지 않는다. 로컬 `pnpm dev`는 이 파일을 거치지 않는다.
 
 ## 테스트가 지키는 계약
 
@@ -344,6 +346,7 @@ DB에 남는 수집 결과는 추출된 전시 행과 출처별 마지막 글 �
 | `server/src/exhibitions/culture-exhibitions.spec.ts` | 전시정보(통합)은 박물관만 남긴다. 상설·종료·미술관은 버린다. 같은 저장 행은 목록에서 빠진다                                                                                                                               |
 | `server/src/places/emuseum.spec.ts`                  | 소장품은 공백을 뺀 같은 기관명만 붙인다. 공개 행에 원천 이미지 주소의 키를 넣지 않는다. 목록은 큰 썸네일과 전체 건수, 소장 기관 이름을 읽는다. 이름 안의 줄바꿈은 공백이 된다                                             |
 | `server/src/places/relic-image-cache.spec.ts`        | 소장품 그림은 공유 캐시가 하루만 보관한다                                                                                                                                                                                 |
+| `worker/api-cache.spec.mjs`                          | 지도·검색·특별전·장소 상세·소장품 그림만 60초 보관한다. 후기·관심 요약·소장품 목록은 빼 둔다. 쿼리 순서는 한 키로 모으고, 503과 Set-Cookie는 담지 않는다                                                                  |
 | `server/src/visits/visit-rules.spec.ts`              | 오차 200m 초과, 거리 200m 초과, 24시간 안은 거절한다. 24시간이 지난 가까운 위치는 통과한다                                                                                                                                |
 | `server/src/reviews/review-rules.spec.ts`            | 빈 본문과 1000자 초과, 1–5 밖 별점은 거절한다. 남의 방문·다른 장소·이미 후기가 있는 방문은 거절한다. 미인증 후기는 장소당 하나다. 목록은 5개씩이고 빈 목록은 평점이 없다                                                  |
 | `server/test/app.e2e-spec.ts`                        | `/api/health`가 200과 `status: 'ok'`를 준다 (DB는 가짜)                                                                                                                                                                   |

@@ -14,7 +14,7 @@
 | **Redis**     | 같은 compose. 포트는 망 안에만. `REDIS_URL`로 바꿀 수 있다      | 전국 장소, 장소 상세, 특별전 목록                              |
 | **collector** | Modal. 매일 03:00 Asia/Seoul                                    | 협회 글에서 전시를 골라 JSON을 서버에 보냄                     |
 
-브라우저는 `https://dayplace.croffledev.kr`의 `/api`로 요청하고, Worker가 `https://api.dayplace.croffledev.kr`로 넘긴다. Modal은 그 API 호스트를 직접 호출한다. Postgres `5432`는 인터넷에 열지 않는다.
+브라우저는 `https://dayplace.croffledev.kr`의 `/api`로 요청하고, Cloudflare의 `worker/index.mjs`가 `https://api.dayplace.croffledev.kr`로 넘긴다. 지도, 검색, 특별전 목록·상세, 장소 상세, 소장품 그림만 같은 주소를 60초 보관한다. 후기와 관심 요약은 담지 않는다. Modal은 그 API 호스트를 직접 호출한다. Postgres `5432`는 인터넷에 열지 않는다.
 
 ## 전시가 화면에 나오기까지
 
