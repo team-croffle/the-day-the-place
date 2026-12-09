@@ -11,12 +11,21 @@ import {
   type RelicSearchHit,
   type RelicSummary,
 } from '@nest-vue/shared';
-import { BadRequestException, Controller, Get, Param, Query, StreamableFile } from '@nestjs/common';
+import {
+  BadRequestException,
+  Controller,
+  Get,
+  Header,
+  Param,
+  Query,
+  StreamableFile,
+} from '@nestjs/common';
 
 import { MapPlacesQueryDto } from './dto/map-places.query';
 import { RelicsQueryDto } from './dto/relics.query';
 import { SearchPlacesQueryDto } from './dto/search-places.query';
 import { PlacesService } from './places.service';
+import { RELIC_IMAGE_CACHE_CONTROL } from './relic-image-cache';
 
 @Controller(API_ROUTES.PLACES)
 export class PlacesController {
@@ -33,6 +42,7 @@ export class PlacesController {
   }
 
   @Get('relics/:relicId/image')
+  @Header('Cache-Control', RELIC_IMAGE_CACHE_CONTROL)
   async relicImageById(@Param('relicId') relicId: string): Promise<StreamableFile> {
     const image = await this.placesService.relicImageById(relicId);
     return new StreamableFile(image.body, { type: image.type });
@@ -46,6 +56,7 @@ export class PlacesController {
   }
 
   @Get('tour/:id/relics/:relicId/image')
+  @Header('Cache-Control', RELIC_IMAGE_CACHE_CONTROL)
   async relicImage(
     @Param('id') id: string,
     @Param('relicId') relicId: string,
