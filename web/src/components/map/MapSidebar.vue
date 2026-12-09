@@ -3,6 +3,7 @@ import {
   API_ROUTES,
   MAP_REGION_CHIPS,
   PLACE_KIND_LABELS,
+  placeListImage,
   type Paginated,
   type PlaceKind,
   type PlaceSummary,
@@ -243,6 +244,8 @@ onBeforeUnmount(() => {
               v-if="item.hasImage"
               :src="relicImage(item.id)"
               alt=""
+              loading="lazy"
+              decoding="async"
               class="bg-line h-12 w-12 shrink-0 object-contain"
             />
             <span class="min-w-0">
@@ -302,8 +305,8 @@ onBeforeUnmount(() => {
               aria-hidden="true"
             >
               <img
-                v-if="place.image"
-                :src="place.image"
+                v-if="placeListImage(place)"
+                :src="placeListImage(place)"
                 :alt="''"
                 loading="lazy"
                 decoding="async"

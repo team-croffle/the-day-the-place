@@ -650,7 +650,13 @@ watch(
                     :aria-label="t('places.openPhoto')"
                     @click="openIndex = index"
                   >
-                    <img :src="src" alt="" class="h-full w-full object-cover" />
+                    <img
+                      :src="src"
+                      alt=""
+                      loading="lazy"
+                      decoding="async"
+                      class="h-full w-full object-cover"
+                    />
                   </button>
                 </div>
               </div>
@@ -669,7 +675,13 @@ watch(
                   :aria-label="t('places.openPhoto')"
                   @click="openIndex = index"
                 >
-                  <img :src="src" alt="" class="h-full w-full object-cover" />
+                  <img
+                    :src="src"
+                    alt=""
+                    loading="lazy"
+                    decoding="async"
+                    class="h-full w-full object-cover"
+                  />
                 </button>
               </div>
             </template>
@@ -913,6 +925,8 @@ watch(
                         v-if="item.hasImage"
                         :src="relicImage(item.id)"
                         alt=""
+                        loading="lazy"
+                        decoding="async"
                         class="bg-line h-44 w-full object-contain"
                       />
                       <p class="mt-2 text-sm">{{ item.name }}</p>

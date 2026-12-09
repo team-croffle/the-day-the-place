@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { PLACE_KIND_LABELS, type PlaceSummary } from '@nest-vue/shared';
+import { PLACE_KIND_LABELS, placeListImage, type PlaceSummary } from '@nest-vue/shared';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
@@ -25,6 +25,7 @@ const { locale } = useI18n();
 const kindText = computed(
   () => PLACE_KIND_LABELS[props.place.kind][locale.value === 'en' ? 'en' : 'ko'],
 );
+const photo = computed(() => placeListImage(props.place));
 </script>
 
 <template>
@@ -34,8 +35,8 @@ const kindText = computed(
     <RouterLink :to="placeDetailPath(place.kind, place.id)" class="block">
       <span class="stripe-light relative block h-44 overflow-hidden">
         <img
-          v-if="place.image"
-          :src="place.image"
+          v-if="photo"
+          :src="photo"
           :alt="place.name"
           loading="lazy"
           decoding="async"

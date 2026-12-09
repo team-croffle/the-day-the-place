@@ -42,7 +42,7 @@ watch(
         v-if="showImage"
         :src="exhibition.imageUrl!"
         :alt="exhibition.title"
-        loading="lazy"
+        :loading="featured ? 'eager' : 'lazy'"
         decoding="async"
         class="absolute inset-0 h-full w-full object-cover"
         @error="broken = true"

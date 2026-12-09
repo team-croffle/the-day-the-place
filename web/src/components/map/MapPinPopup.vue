@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { PLACE_KIND_LABELS, type PlaceKind, type PlaceSummary } from '@nest-vue/shared';
+import {
+  PLACE_KIND_LABELS,
+  placeListImage,
+  type PlaceKind,
+  type PlaceSummary,
+} from '@nest-vue/shared';
 import { onBeforeUnmount, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
@@ -80,7 +85,12 @@ onBeforeUnmount(() => {
     :style="{ left: `${pos.x}px`, top: `${pos.y - 8}px` }"
   >
     <div class="bg-line h-24 overflow-hidden">
-      <img v-if="place.image" :src="place.image" :alt="''" class="h-full w-full object-cover" />
+      <img
+        v-if="placeListImage(place)"
+        :src="placeListImage(place)"
+        :alt="''"
+        class="h-full w-full object-cover"
+      />
     </div>
     <div class="px-3 py-2">
       <p class="text-gold text-[11px]">
