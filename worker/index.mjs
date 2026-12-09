@@ -1,13 +1,11 @@
+import { handleApi } from './api-cache.mjs';
+
 export default {
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     const url = new URL(request.url);
 
     if (url.pathname === '/api' || url.pathname.startsWith('/api/')) {
-      url.hostname = 'api.dayplace.croffledev.kr';
-      url.protocol = 'https:';
-      url.port = '';
-
-      return fetch(new Request(url, request), { redirect: 'manual' });
+      return handleApi(request, ctx, { fetchImpl: fetch, cache: caches.default });
     }
 
     return env.ASSETS.fetch(request);

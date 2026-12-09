@@ -10,7 +10,7 @@
     "build": "pnpm --filter @nest-vue/server build && pnpm --filter @nest-vue/web build",
     "typecheck": "pnpm -r typecheck",
     "typecheck:py": "uv run --directory collector --frozen mypy",
-    "test": "pnpm --filter @nest-vue/server test",
+    "test": "pnpm --filter @nest-vue/server test && node --test worker/api-cache.spec.mjs",
     "test:py": "uv run --directory collector --frozen pytest",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix",
