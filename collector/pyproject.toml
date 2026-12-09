@@ -45,6 +45,10 @@ packages = ["collector"]
 module = ["selectolax.*", "google.*", "google.genai.*", "modal.*", "playwright.*"]
 ignore_missing_imports = true
 
+[tool.uv]
+# 0.6.4는 BER 디코드에서 CPU를 과도하게 쓴다. google-auth가 끌어오는 전이 의존성이다.
+constraint-dependencies = ["pyasn1>=0.6.5"]
+
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 testpaths = ["tests"]
