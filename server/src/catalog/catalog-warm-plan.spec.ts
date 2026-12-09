@@ -1,6 +1,6 @@
 import type { Exhibition, PlaceSummary } from '@nest-vue/shared';
 
-import { formatWarmCounts, keepExhibitionKey, mergeExhibitionCatalog } from './catalog-warm-plan';
+import { exhibitionWritePlan, mergeExhibitionCatalog } from './catalog-warm-plan';
 
 const place: PlaceSummary = {
   source: 'tour',
@@ -31,15 +31,46 @@ function row(title: string): Exhibition {
   };
 }
 
-describe('keepExhibitionKey', () => {
-  it('keeps yesterday when culture fails and the exhibitions key exists', () => {
-    expect(keepExhibitionKey(true, true)).toBe(true);
+describe('exhibitionWritePlan', () => {
+  it('keeps the exhibition key and still writes places when culture fails', () => {
+    const plan = exhibitionWritePlan({
+      culture: null,
+      exhibitionsKeyExists: true,
+      stored: [row('옛 수집')],
+      places: [place],
+    });
+
+    expect(plan).toEqual({ action: 'keep', writePlaces: true });
   });
 
-  it('replaces when culture succeeds, and when the key is missing even if culture failed', () => {
-    expect(keepExhibitionKey(false, true)).toBe(false);
-    expect(keepExhibitionKey(false, false)).toBe(false);
-    expect(keepExhibitionKey(true, false)).toBe(false);
+  it('writes collected rows with a region when the exhibition key is missing', () => {
+    const plan = exhibitionWritePlan({
+      culture: null,
+      exhibitionsKeyExists: false,
+      stored: [row('상설전')],
+      places: [place],
+    });
+
+    expect(plan).toEqual({
+      action: 'replace',
+      writePlaces: true,
+      rows: [expect.objectContaining({ title: '상설전', region: '11' })],
+    });
+  });
+
+  it('replaces exhibitions when culture succeeds even if a key already exists', () => {
+    const plan = exhibitionWritePlan({
+      culture: [row('통합전')],
+      exhibitionsKeyExists: true,
+      stored: [],
+      places: [place],
+    });
+
+    expect(plan).toEqual({
+      action: 'replace',
+      writePlaces: true,
+      rows: [expect.objectContaining({ title: '통합전' })],
+    });
   });
 });
 
@@ -49,19 +80,5 @@ describe('mergeExhibitionCatalog', () => {
 
     expect(merged?.region).toBe('11');
     expect(merged?.title).toBe('상설전');
-  });
-});
-
-describe('formatWarmCounts', () => {
-  it('says the exhibition key was kept instead of a count', () => {
-    expect(
-      formatWarmCounts({
-        places: 3,
-        exhibitions: 0,
-        exhibitionsKept: true,
-        details: 1,
-        kept: 2,
-      }),
-    ).toBe('장소 3건, 특별전 유지, 상세 1건, 유지 2건');
   });
 });

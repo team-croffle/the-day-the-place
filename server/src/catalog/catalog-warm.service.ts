@@ -8,7 +8,7 @@ import { type ExhibitionRow, exhibitions } from '../database/schema';
 import { fetchCultureExhibitions } from '../exhibitions/culture-exhibitions';
 import { HeritageAdapter } from '../places/adapters/heritage.adapter';
 import { TourAdapter } from '../places/adapters/tour.adapter';
-import { keepExhibitionKey, mergeExhibitionCatalog } from './catalog-warm-plan';
+import { exhibitionWritePlan } from './catalog-warm-plan';
 import { CatalogStore } from './catalog.store';
 
 const DETAIL_BATCH = 4;
@@ -35,34 +35,37 @@ export class CatalogWarmService {
 
   async run(): Promise<CatalogWarmResult> {
     const places = await this.tour.listByBbox(KOREA_PLACES_BBOX);
-    const exhibitionWrite = await this.writeExhibitions(places);
-    await this.catalog.replacePlaces(places);
+    const culture = await this.cultureOrNull();
+    const keyExists = culture === null ? await this.catalog.hasExhibitions() : false;
+    const stored =
+      culture === null && keyExists
+        ? []
+        : (await this.db.select().from(exhibitions)).map(toExhibition);
+    const plan = exhibitionWritePlan({
+      culture,
+      exhibitionsKeyExists: keyExists,
+      stored,
+      places,
+    });
+    if (plan.action === 'keep') {
+      this.logger.warn('전시정보(통합) 실패로 특별전 키를 유지합니다');
+    } else {
+      if (culture === null) {
+        this.logger.warn('전시정보(통합) 실패, 수집 행만 특별전 키로 저장합니다');
+      }
+      await this.catalog.replaceExhibitions(plan.rows);
+    }
+    if (plan.writePlaces) {
+      await this.catalog.replacePlaces(places);
+    }
     const details = await this.warmDetails(places);
     return {
       places: places.length,
-      exhibitions: exhibitionWrite.exhibitions,
-      exhibitionsKept: exhibitionWrite.exhibitionsKept,
+      exhibitions: plan.action === 'replace' ? plan.rows.length : 0,
+      exhibitionsKept: plan.action === 'keep',
       details: details.stored,
       kept: details.kept,
     };
-  }
-
-  private async writeExhibitions(
-    places: readonly PlaceSummary[],
-  ): Promise<{ exhibitions: number; exhibitionsKept: boolean }> {
-    const culture = await this.cultureOrNull();
-    const keyExists = culture === null ? await this.catalog.hasExhibitions() : false;
-    if (keepExhibitionKey(culture === null, keyExists)) {
-      this.logger.warn('전시정보(통합) 실패로 특별전 키를 유지합니다');
-      return { exhibitions: 0, exhibitionsKept: true };
-    }
-    const stored = (await this.db.select().from(exhibitions)).map(toExhibition);
-    const rows = mergeExhibitionCatalog(stored, culture ?? [], places);
-    if (culture === null) {
-      this.logger.warn('전시정보(통합) 실패, 수집 행만 특별전 키로 저장합니다');
-    }
-    await this.catalog.replaceExhibitions(rows);
-    return { exhibitions: rows.length, exhibitionsKept: false };
   }
 
   private async cultureRows(): Promise<Exhibition[]> {
