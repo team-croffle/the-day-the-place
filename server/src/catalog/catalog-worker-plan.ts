@@ -6,6 +6,8 @@ import { mergeExhibitionCatalog } from './catalog-warm-plan';
 export const WORKER_HOUR_KST = 4;
 export const WORKER_STALE_MS = 24 * 60 * 60 * 1000;
 export const WORKER_POLL_MS = 15_000;
+/** 목록 갱신이 실패한 뒤 전국 목록을 다시 부르기까지. 10분에서 30분 사이다. */
+export const WORKER_FAILURE_WAIT_MS = 15 * 60 * 1000;
 export const DETAIL_REFRESH_PER_RUN = 400;
 export const DETAIL_ATTEMPTS = 3;
 export const DETAIL_GAP_MS = 500;
@@ -43,6 +45,21 @@ export function nextWorkerRun(input: {
 
 export function workerSleepMs(waitMs: number): number {
   return Math.min(waitMs, WORKER_POLL_MS);
+}
+
+export type WorkerAttempt = 'done' | 'busy' | 'failed';
+
+/** 목록 갱신이 끝나기 전에는 다음 실행 시각으로 넘기지 않는다. */
+export function keepWarmRetry(attempt: WorkerAttempt, warmed: boolean): boolean {
+  return warmed && attempt !== 'done';
+}
+
+/** 목록 갱신 실패만 길게 쉰다. 잠금이 잡혀 있거나 합치기만 실패한 때는 짧게 본다. */
+export function workerRetryMs(attempt: WorkerAttempt, warmed: boolean): number {
+  if (attempt === 'failed' && warmed) {
+    return WORKER_FAILURE_WAIT_MS;
+  }
+  return WORKER_POLL_MS;
 }
 
 /** 없는 상세를 먼저 읽고, 있는 상세는 날짜마다 일부만 다시 읽는다. 목록에서 빠진 번호만 지운다. */

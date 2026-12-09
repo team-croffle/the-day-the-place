@@ -2,7 +2,7 @@ import 'reflect-metadata';
 import { Logger, type INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
-import { AppModule } from '../app.module';
+import { CatalogProcessModule } from './catalog-process.module';
 import { CatalogWorkerService } from './catalog-worker.service';
 
 const DEFAULT_WAIT_URL = 'http://localhost:3000/api/health';
@@ -22,7 +22,9 @@ async function main(): Promise<void> {
   }
   let app: INestApplicationContext | undefined;
   try {
-    app = await NestFactory.createApplicationContext(AppModule, { bufferLogs: false });
+    app = await NestFactory.createApplicationContext(CatalogProcessModule, {
+      bufferLogs: false,
+    });
     app.enableShutdownHooks();
     await app.get(CatalogWorkerService).loop(stop.signal);
   } catch (error) {

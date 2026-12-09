@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
 
 import { AdminModule } from './admin/admin.module';
+import { appConfig } from './app-config';
 import { AuthModule } from './auth/auth.module';
 import { CatalogModule } from './catalog/catalog.module';
 import { CollectorModule } from './collector/collector.module';
@@ -16,12 +16,7 @@ import { VisitsModule } from './visits/visits.module';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({
-      isGlobal: true,
-      cache: true,
-      envFilePath: ['.env.local', '.env'],
-      expandVariables: true,
-    }),
+    appConfig,
     DatabaseModule,
     CatalogModule,
     AuthModule,

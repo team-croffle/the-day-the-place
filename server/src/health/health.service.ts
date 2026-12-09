@@ -40,6 +40,7 @@ export class HealthService {
   }
 
   private async checkRedis(): Promise<HealthStatus> {
+    // 헬스 모듈만 띄운 검사에는 Redis가 없다. 전체 앱은 CatalogModule이 내보낸 클라이언트를 핑한다.
     if (!this.redis) {
       return 'ok';
     }
