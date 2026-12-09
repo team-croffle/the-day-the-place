@@ -5,4 +5,5 @@ export interface HealthCheck {
   uptime: number;
   timestamp: string;
   database: HealthStatus;
+  redis: HealthStatus;
 }

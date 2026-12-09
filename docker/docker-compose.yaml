@@ -51,13 +51,39 @@ services:
       - '${SERVER_PORT:-3000}:3000'
     networks: [nest-vue]
 
+  catalog-worker:
+    image: ghcr.io/team-croffle/dayplace:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    depends_on:
+      server:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    command: ['node', '--enable-source-maps', 'dist/server/src/catalog/worker.js']
+    healthcheck:
+      disable: true
+    environment:
+      NODE_ENV: production
+      TZ: ${TZ:-Asia/Seoul}
+      TOUR_API_KEY: ${TOUR_API_KEY:-}
+      CULTURE_API_KEY: ${CULTURE_API_KEY:-}
+      DATABASE_URL: >-
+        postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-nest_vue}
+      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      CATALOG_WAIT_URL: http://server:3000/api/health
+    networks: [nest-vue]
+
   redis:
     image: redis:8-alpine
     restart: unless-stopped
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redis-data:/data
     networks: [nest-vue]
 
 volumes:
   postgres-data:
+  redis-data:
 
 networks:
   nest-vue:

@@ -1,18 +1,15 @@
 import { sameExhibitionName, type CollectorStatus } from '@nest-vue/shared';
-import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
+import { Inject, Injectable } from '@nestjs/common';
 import { count as sqlCount, eq, inArray, sql } from 'drizzle-orm';
 
-import { CatalogRefreshService } from '../catalog/catalog-refresh.service';
+import { CatalogMergeService } from '../catalog/catalog-merge.service';
 import { DRIZZLE } from '../database/database.constants';
 import type { DrizzleDb } from '../database/database.module';
 import { collectCursors, collectPending, exhibitions } from '../database/schema';
-import { fetchCultureExhibitions } from '../exhibitions/culture-exhibitions';
 import {
   type CollectorCursor,
   cursorFromRows,
   cursorUpdates,
-  draftsNotInCulture,
   forwardPostId,
   pendingFromRows,
 } from './collector-cursor';
@@ -23,12 +20,9 @@ export type { CollectorCursor };
 
 @Injectable()
 export class CollectorService {
-  private readonly logger = new Logger(CollectorService.name);
-
   constructor(
     @Inject(DRIZZLE) private readonly db: DrizzleDb,
-    private readonly config: ConfigService,
-    private readonly catalogRefresh: CatalogRefreshService,
+    private readonly merge: CatalogMergeService,
   ) {}
 
   async readCursor(): Promise<CollectorCursor> {
@@ -60,8 +54,7 @@ export class CollectorService {
   /** 전시 초안을 넣고 종료된 행을 지운다. 커서가 있으면 그 글 번호도 남긴다. */
   async ingest(body: IngestExhibitionsDto): Promise<number> {
     const today = seoulToday();
-    const culture = await this.cultureList(today);
-    const drafts = draftsNotInCulture(body.drafts, culture);
+    const drafts = body.drafts;
     const collectedAt = new Date();
     const deleted = await this.db.transaction(async (tx) => {
       for (const draft of drafts) {
@@ -124,22 +117,8 @@ export class CollectorService {
       }
       return rowCount(removed);
     });
-    this.catalogRefresh.kick();
+    await this.merge.afterIngest();
     return deleted;
-  }
-
-  private async cultureList(today: string): Promise<{ placeName: string; title: string }[]> {
-    const apiKey = this.config.get<string>('CULTURE_API_KEY', '').trim();
-    if (!apiKey) {
-      return [];
-    }
-    try {
-      return await fetchCultureExhibitions(apiKey, today);
-    } catch (error) {
-      const reason = error instanceof Error ? error.message : 'unknown';
-      this.logger.warn(`전시정보(통합) 조회 실패: ${reason}`);
-      return [];
-    }
   }
 }
 
