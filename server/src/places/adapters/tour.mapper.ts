@@ -45,6 +45,7 @@ export function toTourPlaceSummary(item: TourListItem): PlaceSummary | null {
 
   const address = [item.addr1, item.addr2].filter(Boolean).join(' ').trim();
   const image = item.firstimage || item.firstimage2 || undefined;
+  const thumbnail = item.firstimage2?.trim() || undefined;
 
   return {
     source: 'tour',
@@ -61,6 +62,7 @@ export function toTourPlaceSummary(item: TourListItem): PlaceSummary | null {
       (kind === 'site' ? '역사관광지' : item.cat3 || item.lclsSystm3 || ''),
     summary: item.overview?.trim() ?? '',
     image,
+    ...(thumbnail ? { thumbnail } : {}),
   };
 }
 

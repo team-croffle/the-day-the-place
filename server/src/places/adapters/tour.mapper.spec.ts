@@ -121,6 +121,35 @@ describe('toTourPlaceSummary', () => {
   it('drops rows without coordinates', () => {
     expect(toTourPlaceSummary({ ...museum, mapx: '', mapy: '' })).toBeNull();
   });
+
+  it('작은 사진은 thumbnail에 두고 image는 원본을 유지한다', () => {
+    const both = toTourPlaceSummary({
+      ...museum,
+      firstimage2: 'https://example.com/m-small.jpg',
+    });
+    expect(both?.image).toBe('https://example.com/m.jpg');
+    expect(both?.thumbnail).toBe('https://example.com/m-small.jpg');
+
+    const originalOnly = toTourPlaceSummary(museum);
+    expect(originalOnly?.thumbnail).toBeUndefined();
+
+    const smallOnly = toTourPlaceSummary({
+      ...museum,
+      firstimage: '',
+      firstimage2: 'https://example.com/only-small.jpg',
+    });
+    expect(smallOnly?.image).toBe('https://example.com/only-small.jpg');
+    expect(smallOnly?.thumbnail).toBe('https://example.com/only-small.jpg');
+
+    const detail = toTourPlaceDetail(
+      { ...museum, firstimage2: 'https://example.com/m-small.jpg' },
+      null,
+      [{ originimgurl: 'https://example.com/hall.jpg' }],
+    );
+    expect(detail?.image).toBe('https://example.com/m.jpg');
+    expect(detail?.thumbnail).toBe('https://example.com/m-small.jpg');
+    expect(detail?.images?.[0]).toBe('https://example.com/m.jpg');
+  });
 });
 
 describe('toTourPlaceDetail', () => {
