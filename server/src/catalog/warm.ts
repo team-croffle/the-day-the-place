@@ -2,14 +2,14 @@ import 'reflect-metadata';
 import { Logger, type INestApplicationContext } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 
-import { AppModule } from '../app.module';
+import { CatalogProcessModule } from './catalog-process.module';
 import { CatalogWorkerService } from './catalog-worker.service';
 
 async function main(): Promise<void> {
   const logger = new Logger('CatalogWarm');
   let app: INestApplicationContext | undefined;
   try {
-    app = await NestFactory.createApplicationContext(AppModule, {
+    app = await NestFactory.createApplicationContext(CatalogProcessModule, {
       bufferLogs: false,
     });
     app.enableShutdownHooks();

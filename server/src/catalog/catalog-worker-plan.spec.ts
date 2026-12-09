@@ -6,6 +6,8 @@ import {
   nextWorkerRun,
   planDetailWork,
   retryDetail,
+  keepWarmRetry,
+  workerRetryMs,
   workerSleepMs,
 } from './catalog-worker-plan';
 
@@ -152,5 +154,29 @@ describe('ingestExhibitionPlan', () => {
 describe('workerSleepMs', () => {
   it('다음 시각까지 길어도 깃발을 자주 본다', () => {
     expect(workerSleepMs(60 * 60 * 1000)).toBe(15_000);
+  });
+});
+
+describe('workerRetryMs', () => {
+  it('목록 갱신이 실패하면 15분 뒤에 다시 시도한다', () => {
+    const wait = workerRetryMs('failed', true);
+    expect(wait).toBe(15 * 60 * 1000);
+    expect(wait).toBeGreaterThanOrEqual(10 * 60 * 1000);
+    expect(wait).toBeLessThanOrEqual(30 * 60 * 1000);
+  });
+
+  it('잠금을 못 잡으면 15초만 기다린다', () => {
+    expect(workerRetryMs('busy', true)).toBe(15_000);
+  });
+
+  it('합치기만 실패하면 15초 뒤에 다시 본다', () => {
+    expect(workerRetryMs('failed', false)).toBe(15_000);
+  });
+
+  it('목록 갱신이 끝나기 전에는 다음 시각으로 넘기지 않는다', () => {
+    expect(keepWarmRetry('failed', true)).toBe(true);
+    expect(keepWarmRetry('busy', true)).toBe(true);
+    expect(keepWarmRetry('done', true)).toBe(false);
+    expect(keepWarmRetry('failed', false)).toBe(false);
   });
 });

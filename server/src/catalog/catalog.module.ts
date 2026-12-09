@@ -69,6 +69,12 @@ class CatalogRedisLifecycle implements OnModuleInit, OnApplicationShutdown {
     CatalogMergeService,
     CatalogWorkerService,
   ],
-  exports: [CatalogStore, CatalogMergeService, CatalogWarmService, CatalogWorkerService],
+  exports: [
+    CATALOG_REDIS,
+    CatalogStore,
+    CatalogMergeService,
+    CatalogWarmService,
+    CatalogWorkerService,
+  ],
 })
 export class CatalogModule {}

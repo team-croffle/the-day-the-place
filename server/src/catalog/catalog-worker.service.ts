@@ -5,13 +5,23 @@ import { Injectable, Logger } from '@nestjs/common';
 import { CatalogMergeService } from './catalog-merge.service';
 import { formatWarmCounts } from './catalog-warm-plan';
 import { CatalogWarmService } from './catalog-warm.service';
-import { LOCK_REFRESH_MS, LOCK_TTL_MS, nextWorkerRun, workerSleepMs } from './catalog-worker-plan';
+import {
+  keepWarmRetry,
+  LOCK_REFRESH_MS,
+  LOCK_TTL_MS,
+  nextWorkerRun,
+  type WorkerAttempt,
+  workerRetryMs,
+  workerSleepMs,
+} from './catalog-worker-plan';
 import { CatalogStore } from './catalog.store';
 
 @Injectable()
 export class CatalogWorkerService {
   private readonly logger = new Logger(CatalogWorkerService.name);
   private readonly startedAt = new Date();
+  /** 목록 갱신이 끝나기 전에는 시각 판단을 다시 하지 않는다. */
+  private repeatWarm = false;
 
   constructor(
     private readonly catalog: CatalogStore,
@@ -36,10 +46,14 @@ export class CatalogWorkerService {
         lastSuccess: await this.readWarmedAt(),
       });
       const flagged = await this.readMergeFlag();
-      if (decision.runNow || flagged) {
-        const ran = await this.runGuarded(decision.runNow);
-        if (!ran) {
-          await sleep(workerSleepMs(Number.POSITIVE_INFINITY), stop);
+      const warm = decision.runNow || this.repeatWarm;
+      if (warm || flagged) {
+        const attempt = await this.runGuarded(warm);
+        if (warm) {
+          this.repeatWarm = keepWarmRetry(attempt, warm);
+        }
+        if (attempt !== 'done') {
+          await sleep(workerRetryMs(attempt, warm), stop);
         }
         continue;
       }
@@ -48,16 +62,16 @@ export class CatalogWorkerService {
   }
 
   /** 한 번만 채운다. 다른 작업자가 잠금을 잡고 있으면 건너뛴다. */
-  runOnce(): Promise<boolean> {
-    return this.runGuarded(true);
+  async runOnce(): Promise<boolean> {
+    return (await this.runGuarded(true)) === 'done';
   }
 
-  private async runGuarded(warm: boolean): Promise<boolean> {
+  private async runGuarded(warm: boolean): Promise<WorkerAttempt> {
     const token = randomUUID();
     const locked = await this.catalog.tryLock(token, LOCK_TTL_MS);
     if (!locked) {
       this.logger.warn('다른 갱신이 잠금을 잡고 있어 건너뜁니다');
-      return false;
+      return 'busy';
     }
     let lost = false;
     const beat = setInterval(() => {
@@ -77,10 +91,10 @@ export class CatalogWorkerService {
       if ((await this.catalog.takeMergeAgain()) || !warm) {
         await this.merge.mergeOnce();
       }
-      return !lost;
+      return lost ? 'failed' : 'done';
     } catch (error) {
       this.logger.warn(`카탈로그 갱신 실패: ${messageOf(error)}`);
-      return false;
+      return 'failed';
     } finally {
       clearInterval(beat);
       try {
