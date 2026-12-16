@@ -414,7 +414,7 @@
     "loadFailed": "Could not load plans.",
     "notFound": "This plan could not be found.",
     "routeEmpty": "Places you add are drawn here in order.",
-    "routePick": "Tap an open circle to add it to this day.",
+    "routePick": "Hover an open circle to see its name. Tap it to add it to this day.",
     "mapFailed": "The map could not be loaded.",
     "stopCount": "{count} places",
     "login": "Sign in to see your plans."
