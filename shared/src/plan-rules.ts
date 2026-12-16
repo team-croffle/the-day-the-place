@@ -1,8 +1,19 @@
+import { haversineMeters } from './geo';
 import { PLAN_VISIBILITIES, type PlanVisibility } from './types/plan';
 
 export const MAX_PLAN_DAYS = 14;
 export const MAX_STOPS_PER_DAY = 12;
 export const MAX_PLAN_TITLE = 80;
+/** 지도에서 한 번에 고르게 보여 주는 주변 장소. */
+export const PLAN_NEARBY_LIMIT = 12;
+
+/** 지금 지도에 보이는 범위. */
+export interface PlanMapBox {
+  swLat: number;
+  swLng: number;
+  neLat: number;
+  neLng: number;
+}
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
@@ -67,6 +78,55 @@ export function canReadPlan(input: {
   if (input.owner) return true;
   if (input.visibility === 'public') return true;
   return input.visibility === 'link' && input.byToken;
+}
+
+/**
+ * 지금 지도 안에 있고, 그날에 아직 없는 장소.
+ * 가운데에 가까운 순으로, 한 번에 `limit`곳만.
+ * 좌표가 없거나 범위가 뒤집히면 빈 배열.
+ */
+export function nearbyPlanPlaces<
+  T extends { source: string; id: string; lat: number; lng: number },
+>(
+  places: readonly T[],
+  box: PlanMapBox,
+  taken: ReadonlySet<string>,
+  limit = PLAN_NEARBY_LIMIT,
+): T[] {
+  if (
+    !Number.isFinite(box.swLat) ||
+    !Number.isFinite(box.swLng) ||
+    !Number.isFinite(box.neLat) ||
+    !Number.isFinite(box.neLng) ||
+    box.swLat > box.neLat ||
+    box.swLng > box.neLng ||
+    !Number.isFinite(limit) ||
+    limit < 1
+  ) {
+    return [];
+  }
+  const center = {
+    lat: (box.swLat + box.neLat) / 2,
+    lng: (box.swLng + box.neLng) / 2,
+  };
+  const ranked: { place: T; distance: number }[] = [];
+  for (const place of places) {
+    if (!Number.isFinite(place.lat) || !Number.isFinite(place.lng)) continue;
+    if (
+      place.lat < box.swLat ||
+      place.lat > box.neLat ||
+      place.lng < box.swLng ||
+      place.lng > box.neLng
+    ) {
+      continue;
+    }
+    if (taken.has(`${place.source}:${place.id}`)) continue;
+    const distance = haversineMeters(center, place);
+    if (!Number.isFinite(distance)) continue;
+    ranked.push({ place, distance });
+  }
+  ranked.sort((a, b) => a.distance - b.distance);
+  return ranked.slice(0, limit).map((item) => item.place);
 }
 
 /** 박물관·유적지이고 좌표가 있을 때만 계획에 담는다. */

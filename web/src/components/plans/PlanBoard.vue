@@ -1,18 +1,24 @@
 <script setup lang="ts">
 import {
   API_ROUTES,
+  MAX_STOPS_PER_DAY,
   type PlaceSearchResult,
   type PlaceSummary,
   type PlanDetail,
+  type PlanMapBox,
   type PlanStop,
   type PlanVisibility,
+  haversineMeters,
+  nearbyPlanPlaces,
   planDays,
 } from '@nest-vue/shared';
-import { computed, ref, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRouter } from 'vue-router';
 
 import { ApiError, apiFetch } from '@/composables/useApi';
+import { SEOUL_CENTER, resolveMapCenter } from '@/composables/useGeolocation';
+import { useMapPlaces } from '@/composables/useMapPlaces';
 import { placeDetailPath } from '@/lib/placePath';
 
 import PlanRouteMap from './PlanRouteMap.vue';
@@ -22,6 +28,7 @@ const emit = defineEmits<{ saved: [plan: PlanDetail]; deleted: [] }>();
 
 const { t } = useI18n();
 const router = useRouter();
+const catalog = useMapPlaces();
 
 const title = ref(props.plan.title);
 const startsOn = ref(props.plan.startsOn);
@@ -29,6 +36,9 @@ const endsOn = ref(props.plan.endsOn);
 const visibility = ref<PlanVisibility>(props.plan.visibility);
 const days = ref(props.plan.days.map((day) => ({ date: day.date, stops: [...day.stops] })));
 const dayIndex = ref(0);
+const focus = ref(SEOUL_CENTER);
+const view = ref<PlanMapBox | null>(null);
+const mapFailed = ref(false);
 const query = ref('');
 const results = ref<PlaceSummary[]>([]);
 const searching = ref(false);
@@ -40,6 +50,20 @@ let searchTimer: ReturnType<typeof setTimeout> | null = null;
 const editable = computed(() => props.plan.mine);
 const selected = computed(() => days.value[dayIndex.value] ?? days.value[0]);
 const mapStops = computed(() => selected.value?.stops ?? []);
+const dayFull = computed(() => (selected.value?.stops.length ?? 0) >= MAX_STOPS_PER_DAY);
+const nearby = computed(() => {
+  if (!editable.value || !view.value || dayFull.value) return [];
+  const taken = new Set(
+    (selected.value?.stops ?? []).map((stop) => `${stop.source}:${stop.placeId}`),
+  );
+  return nearbyPlanPlaces(catalog.places.value, view.value, taken);
+});
+
+onMounted(async () => {
+  if (!props.plan.mine) return;
+  void catalog.fetchAll();
+  focus.value = await resolveMapCenter();
+});
 
 watch(
   () => props.plan,
@@ -100,9 +124,27 @@ async function search(q: string): Promise<void> {
   }
 }
 
+function onView(box: PlanMapBox): void {
+  view.value = box;
+}
+
+function distanceLabel(place: PlaceSummary): string {
+  if (!view.value) return '';
+  const meters = haversineMeters(
+    {
+      lat: (view.value.swLat + view.value.neLat) / 2,
+      lng: (view.value.swLng + view.value.neLng) / 2,
+    },
+    place,
+  );
+  if (!Number.isFinite(meters)) return '';
+  if (meters < 1000) return `${Math.round(meters)}m`;
+  return `${(meters / 1000).toFixed(1)}km`;
+}
+
 function addPlace(place: PlaceSummary): void {
   const day = selected.value;
-  if (!day) return;
+  if (!day || day.stops.length >= MAX_STOPS_PER_DAY) return;
   if (day.stops.some((stop) => stop.source === place.source && stop.placeId === place.id)) return;
   const stop: PlanStop = {
     source: place.source,
@@ -275,6 +317,42 @@ async function copyShare(): Promise<void> {
           </button>
         </div>
 
+        <div v-if="editable" class="mt-4">
+          <p class="text-muted text-xs">{{ t('plans.nearby') }}</p>
+          <p v-if="dayFull" class="text-muted mt-2 text-xs">{{ t('plans.dayFull') }}</p>
+          <p v-else-if="mapFailed" class="mt-2 text-xs text-red-700">
+            {{ t('plans.mapFailed') }}
+          </p>
+          <p v-else-if="!view || catalog.pending.value" class="text-muted mt-2 text-xs">
+            {{ t('plans.nearbyLoading') }}
+          </p>
+          <p v-else-if="catalog.error.value" class="mt-2 text-xs text-red-700">
+            {{ t('plans.nearbyFailed') }}
+          </p>
+          <ul v-else-if="nearby.length > 0" class="mt-2 max-h-64 space-y-1 overflow-auto">
+            <li v-for="place in nearby" :key="place.globalId">
+              <button
+                type="button"
+                class="border-line hover:bg-cream flex w-full items-center gap-2 rounded-lg border px-2 py-2 text-left"
+                @click="addPlace(place)"
+              >
+                <span
+                  class="h-2.5 w-2.5 shrink-0 rounded-full"
+                  :class="place.kind === 'site' ? 'bg-[#a0713a]' : 'bg-ink'"
+                />
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm">{{ place.name }}</span>
+                  <span class="text-muted text-xs">
+                    {{ t(place.kind === 'site' ? 'map.kindSite' : 'map.kindMuseum') }}
+                    · {{ distanceLabel(place) }}
+                  </span>
+                </span>
+              </button>
+            </li>
+          </ul>
+          <p v-else class="text-muted mt-2 text-xs">{{ t('plans.nearbyEmpty') }}</p>
+        </div>
+
         <form v-if="editable" class="relative mt-4" @submit.prevent>
           <input
             v-model="query"
@@ -304,11 +382,8 @@ async function copyShare(): Promise<void> {
           </p>
         </form>
 
-        <p
-          v-if="!selected || selected.stops.length === 0"
-          class="text-muted mt-6 rounded-lg border border-dashed px-4 py-10 text-center text-sm"
-        >
-          {{ t('plans.dayEmpty') }}
+        <p v-if="!selected || selected.stops.length === 0" class="text-muted mt-4 text-xs">
+          {{ editable ? t('plans.dayEmptyEdit') : t('plans.dayEmpty') }}
         </p>
         <ol v-else class="mt-4 space-y-2">
           <li
@@ -358,7 +433,15 @@ async function copyShare(): Promise<void> {
         </ol>
       </section>
       <section class="stripe-light relative min-h-[28rem]">
-        <PlanRouteMap :stops="mapStops" />
+        <PlanRouteMap
+          :stops="mapStops"
+          :candidates="nearby"
+          :focus="focus"
+          :pickable="editable"
+          @view="onView"
+          @pick="addPlace"
+          @failed="mapFailed = true"
+        />
       </section>
     </div>
   </div>
