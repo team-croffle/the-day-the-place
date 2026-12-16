@@ -229,8 +229,8 @@ async function copyShare(): Promise<void> {
 </script>
 
 <template>
-  <div class="bg-cream min-h-[calc(100vh-4rem)]">
-    <div class="border-line flex flex-wrap items-center gap-3 border-b bg-white px-6 py-4">
+  <div class="bg-cream flex h-full min-h-0 flex-col">
+    <div class="border-line flex shrink-0 flex-wrap items-center gap-3 border-b bg-white px-6 py-4">
       <RouterLink to="/plans" class="text-muted hover:text-ink text-sm">
         {{ t('plans.back') }}
       </RouterLink>
@@ -263,11 +263,11 @@ async function copyShare(): Promise<void> {
       </button>
     </div>
 
-    <p v-if="error" class="px-6 py-2 text-sm text-red-700">{{ error }}</p>
+    <p v-if="error" class="shrink-0 px-6 py-2 text-sm text-red-700">{{ error }}</p>
 
     <div
       v-if="editable"
-      class="border-line flex flex-wrap items-end gap-3 border-b bg-white px-6 py-3"
+      class="border-line flex shrink-0 flex-wrap items-end gap-3 border-b bg-white px-6 py-3"
     >
       <label class="text-sm">
         <span class="text-muted mb-1 block text-xs">{{ t('plans.startsOn') }}</span>
@@ -300,8 +300,10 @@ async function copyShare(): Promise<void> {
       </button>
     </div>
 
-    <div class="grid lg:grid-cols-[22rem_minmax(0,1fr)]">
-      <section class="border-line border-r bg-white px-4 py-4">
+    <div
+      class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(18rem,42vh)] lg:grid-cols-[22rem_minmax(0,1fr)] lg:grid-rows-1"
+    >
+      <section class="border-line min-h-0 overflow-y-auto border-r bg-white px-4 py-4">
         <div class="flex gap-3 overflow-x-auto text-sm" role="tablist">
           <button
             v-for="(day, index) in days"
@@ -432,7 +434,7 @@ async function copyShare(): Promise<void> {
           </li>
         </ol>
       </section>
-      <section class="stripe-light relative min-h-[28rem]">
+      <section class="stripe-light relative min-h-0">
         <PlanRouteMap
           :stops="mapStops"
           :candidates="nearby"

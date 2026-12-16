@@ -2,10 +2,11 @@
 import type { PlaceSummary } from '@nest-vue/shared';
 import { ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 
 import { ApiError } from '@/composables/useApi';
 import { reviewReasonKey, submitCheckIn } from '@/lib/checkIn';
+import { startPlanAtPlace } from '@/lib/startPlan';
 
 const props = defineProps<{
   place: PlaceSummary;
@@ -18,15 +19,33 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const router = useRouter();
 const busy = ref(false);
+const planBusy = ref(false);
 const message = ref<string | null>(null);
+const planError = ref(false);
 
 watch(
   () => props.place.globalId,
   () => {
     message.value = null;
+    planError.value = false;
   },
 );
+
+async function planHere(): Promise<void> {
+  if (planBusy.value) return;
+  planBusy.value = true;
+  planError.value = false;
+  try {
+    const id = await startPlanAtPlace(props.place);
+    await router.push(`/plans/${id}`);
+  } catch {
+    planError.value = true;
+  } finally {
+    planBusy.value = false;
+  }
+}
 
 async function checkIn(): Promise<void> {
   if (busy.value) return;
@@ -76,15 +95,26 @@ async function checkIn(): Promise<void> {
       </RouterLink>
     </p>
     <template v-else>
-      <button
-        type="button"
-        class="bg-ink text-paper hover:bg-ink/90 mt-3 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold disabled:opacity-40"
-        :disabled="busy"
-        @click="checkIn"
-      >
-        {{ t('places.arrival') }}
-      </button>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <button
+          type="button"
+          class="bg-ink text-paper hover:bg-ink/90 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold disabled:opacity-40"
+          :disabled="busy"
+          @click="checkIn"
+        >
+          {{ t('places.arrival') }}
+        </button>
+        <button
+          type="button"
+          class="border-line inline-flex min-h-11 items-center rounded-md border bg-white px-4 text-sm font-semibold disabled:opacity-40"
+          :disabled="planBusy"
+          @click="planHere"
+        >
+          {{ t('plans.startHere') }}
+        </button>
+      </div>
       <p v-if="message" class="mt-3 text-sm" role="status">{{ message }}</p>
+      <p v-if="planError" class="mt-3 text-sm text-red-700">{{ t('plans.saveFailed') }}</p>
     </template>
   </section>
 </template>
