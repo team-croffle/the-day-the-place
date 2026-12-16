@@ -22,6 +22,7 @@ export const API_ROUTES = {
   USERS: 'users',
   ADMIN_COLLECTOR: 'admin/collector',
   FAVORITES: 'favorites',
+  PLANS: 'plans',
   VISITS: 'visits',
   REVIEWS: 'reviews',
   COMMENTS: 'comments',
