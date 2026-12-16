@@ -1,3 +1,11 @@
+---
+name: review
+description: >-
+  커밋 전에 변경을 보안, 제품 계약, 정합성, 명세, 아키텍처, 네이밍으로 보고
+  문제만 알린다. 리뷰 중에는 고치지 않는다. Use before every commit, even when
+  the user did not ask for a review, and when the user asks to review a diff.
+---
+
 브랜치 작업이 끝난 뒤, 커밋하기 전에 변경을 리뷰한다.
 
 ## 절차
