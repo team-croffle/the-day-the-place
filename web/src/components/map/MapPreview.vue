@@ -7,12 +7,13 @@ import {
 } from '@nest-vue/shared';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { RouterLink } from 'vue-router';
+import { RouterLink, useRouter } from 'vue-router';
 
 import FavoriteControl from '@/components/places/FavoriteControl.vue';
 import { ApiError } from '@/composables/useApi';
 import { reviewReasonKey, submitCheckIn } from '@/lib/checkIn';
 import { placeDetailPath } from '@/lib/placePath';
+import { startPlanAtPlace } from '@/lib/startPlan';
 
 const props = defineProps<{
   place: PlaceSummary;
@@ -31,15 +32,33 @@ const emit = defineEmits<{
 }>();
 
 const { t, locale } = useI18n();
+const router = useRouter();
 const arrivalBusy = ref(false);
+const planBusy = ref(false);
 const arrivalMessage = ref<string | null>(null);
+const planError = ref(false);
 
 watch(
   () => props.place.globalId,
   () => {
     arrivalMessage.value = null;
+    planError.value = false;
   },
 );
+
+async function planHere(): Promise<void> {
+  if (planBusy.value) return;
+  planBusy.value = true;
+  planError.value = false;
+  try {
+    const id = await startPlanAtPlace(props.place);
+    await router.push(`/plans/${id}`);
+  } catch {
+    planError.value = true;
+  } finally {
+    planBusy.value = false;
+  }
+}
 
 async function checkIn(): Promise<void> {
   if (arrivalBusy.value) return;
@@ -155,15 +174,26 @@ const kindText = computed(() => kindLabel(props.place.kind));
           </RouterLink>
         </p>
         <template v-else-if="loggedIn">
-          <button
-            type="button"
-            class="bg-ink text-paper hover:bg-ink/90 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold disabled:opacity-40"
-            :disabled="arrivalBusy"
-            @click="checkIn"
-          >
-            {{ t('places.arrival') }}
-          </button>
+          <div class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              class="bg-ink text-paper hover:bg-ink/90 inline-flex min-h-11 items-center rounded-md px-4 text-sm font-semibold disabled:opacity-40"
+              :disabled="arrivalBusy"
+              @click="checkIn"
+            >
+              {{ t('places.arrival') }}
+            </button>
+            <button
+              type="button"
+              class="border-line inline-flex min-h-11 items-center rounded-md border bg-white px-4 text-sm font-semibold disabled:opacity-40"
+              :disabled="planBusy"
+              @click="planHere"
+            >
+              {{ t('plans.startHere') }}
+            </button>
+          </div>
           <p v-if="arrivalMessage" class="mt-3 text-sm" role="status">{{ arrivalMessage }}</p>
+          <p v-if="planError" class="mt-3 text-sm text-red-700">{{ t('plans.saveFailed') }}</p>
         </template>
       </section>
     </div>

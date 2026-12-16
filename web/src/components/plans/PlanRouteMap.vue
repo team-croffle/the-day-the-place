@@ -4,7 +4,12 @@ import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
 import { loadKakaoMaps } from '@/lib/kakaoMap';
-import type { KakaoMapInstance, KakaoMapsNamespace, KakaoMouseEvent } from '@/types/kakao';
+import type {
+  KakaoLatLng,
+  KakaoMapInstance,
+  KakaoMapsNamespace,
+  KakaoMouseEvent,
+} from '@/types/kakao';
 
 const props = defineProps<{
   stops: PlanStop[];
@@ -26,9 +31,22 @@ let maps: KakaoMapsNamespace | null = null;
 let map: KakaoMapInstance | null = null;
 let resizeObserver: ResizeObserver | null = null;
 let moved = false;
+let suppressMoveUntil = 0;
+
+function suppressMove(): void {
+  suppressMoveUntil = performance.now() + 80;
+}
+
+function noteUserMove(): void {
+  if (performance.now() < suppressMoveUntil) return;
+  moved = true;
+}
 
 const NEIGHBORHOOD_LEVEL = 7;
 const HIT_PX = 16;
+/** 카카오 타일 줌 애니메이션 길이. 기본 지도와 같다. */
+const ZOOM_ANIM_MS = 300;
+const TILE_PX = 256;
 
 const canvas = document.createElement('canvas');
 canvas.style.cssText = 'position:absolute;left:0;top:0;z-index:2;pointer-events:none;';
@@ -41,6 +59,39 @@ interface CandidatePin {
 
 let candidatePins: CandidatePin[] = [];
 let stopPins: { x: number; y: number }[] = [];
+let raf = 0;
+let zoomRaf = 0;
+
+/** 줌 중에는 투영이 이미 최종값이라, 최종 좌표를 기준점 기준으로 되돌려 그린다. */
+type ZoomAnim = {
+  startedAt: number;
+  level: number;
+  ref: KakaoLatLng;
+  anchor: { x: number; y: number } | null;
+  scale0: number;
+  scale: number;
+  widths: number[];
+};
+
+let zoomAnim: ZoomAnim | null = null;
+
+function schedulePaint(): void {
+  if (raf || zoomRaf) return;
+  raf = requestAnimationFrame(() => {
+    raf = 0;
+    paint();
+  });
+}
+
+function screenPoint(lat: number, lng: number): { x: number; y: number } {
+  const point = map!.getProjection().containerPointFromCoords(new maps!.LatLng(lat, lng));
+  const anim = zoomAnim;
+  if (!anim?.anchor) return { x: point.x, y: point.y };
+  return {
+    x: anim.anchor.x + (point.x - anim.anchor.x) * anim.scale,
+    y: anim.anchor.y + (point.y - anim.anchor.y) * anim.scale,
+  };
+}
 
 function levelFor(span: number): number {
   if (span < 0.02) return 5;
@@ -51,6 +102,7 @@ function levelFor(span: number): number {
 
 function fit(): void {
   if (!map || !maps) return;
+  suppressMove();
   const stops = props.stops;
   if (stops.length === 0) {
     map.setCenter(new maps.LatLng(props.focus.lat, props.focus.lng));
@@ -93,17 +145,13 @@ function paint(): void {
   if (!ctx) return;
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  const projection = map.getProjection();
   candidatePins = props.pickable
-    ? props.candidates.map((place) => {
-        const point = projection.containerPointFromCoords(new maps!.LatLng(place.lat, place.lng));
-        return { x: point.x, y: point.y, place };
-      })
+    ? props.candidates.map((place) => ({ ...screenPoint(place.lat, place.lng), place }))
     : [];
-  const points = props.stops.map((stop) => {
-    const point = projection.containerPointFromCoords(new maps!.LatLng(stop.lat, stop.lng));
-    return { x: point.x, y: point.y, site: stop.kind === 'site' };
-  });
+  const points = props.stops.map((stop) => ({
+    ...screenPoint(stop.lat, stop.lng),
+    site: stop.kind === 'site',
+  }));
   stopPins = points.map((point) => ({ x: point.x, y: point.y }));
 
   for (const pin of candidatePins) {
@@ -174,14 +222,97 @@ function onMouseMove(event?: KakaoMouseEvent): void {
 }
 
 function onDragStart(): void {
-  moved = true;
+  noteUserMove();
+}
+
+function resolveZoomAnchor(anim: ZoomAnim): boolean {
+  if (!map) return false;
+  const level = map.getLevel();
+  if (level === anim.level) return false;
+  const ratio = 2 ** (anim.level - level);
+  const movedPoint = map.getProjection().containerPointFromCoords(anim.ref);
+  anim.anchor = { x: movedPoint.x / (1 - ratio), y: movedPoint.y / (1 - ratio) };
+  anim.scale0 = 1 / ratio;
+  anim.scale = anim.scale0;
+  return true;
+}
+
+function tileWidths(): number[] {
+  const holder = map?.getNode().firstElementChild?.firstElementChild;
+  if (!holder) return [];
+  return [...holder.children].map((layer) => {
+    const tile = layer.firstElementChild;
+    return tile instanceof HTMLImageElement ? tile.getBoundingClientRect().width : 0;
+  });
+}
+
+function measuredScale(anim: ZoomAnim, widths: number[]): number | null {
+  const target = TILE_PX / anim.scale0;
+  const zoomingOut = anim.scale0 > 1;
+  for (const [index, width] of widths.entries()) {
+    if (width < 1 || width === anim.widths[index]) continue;
+    const scale = width / target;
+    const movedScale = zoomingOut ? scale <= anim.scale + 0.01 : scale >= anim.scale - 0.01;
+    const inRange = zoomingOut ? scale >= 1 : scale <= 1;
+    if (movedScale && inRange) return scale;
+  }
+  return null;
+}
+
+function endZoom(): void {
+  if (zoomRaf) {
+    cancelAnimationFrame(zoomRaf);
+    zoomRaf = 0;
+  }
+  zoomAnim = null;
+  paint();
+  emitView();
+}
+
+function zoomFrame(): void {
+  zoomRaf = 0;
+  const anim = zoomAnim;
+  if (!anim || !map) return;
+  const elapsed = performance.now() - anim.startedAt;
+  if (!anim.anchor && !resolveZoomAnchor(anim)) {
+    if (elapsed < ZOOM_ANIM_MS) {
+      zoomRaf = requestAnimationFrame(zoomFrame);
+      return;
+    }
+    endZoom();
+    return;
+  }
+  const widths = tileWidths();
+  const measured = measuredScale(anim, widths);
+  anim.widths = widths;
+  const rest = Math.max(0, 1 - elapsed / ZOOM_ANIM_MS);
+  anim.scale = measured ?? 1 + (anim.scale0 - 1) * rest * rest;
+  paint();
+  if (rest > 0) {
+    zoomRaf = requestAnimationFrame(zoomFrame);
+    return;
+  }
+  endZoom();
 }
 
 function onZoomStart(): void {
-  moved = true;
+  noteUserMove();
+  if (!map || !maps) return;
+  zoomAnim = {
+    startedAt: performance.now(),
+    level: map.getLevel(),
+    ref: map.getProjection().coordsFromContainerPoint(new maps.Point(0, 0)),
+    anchor: null,
+    scale0: 1,
+    scale: 1,
+    widths: [],
+  };
+  if (zoomRaf) cancelAnimationFrame(zoomRaf);
+  zoomRaf = requestAnimationFrame(zoomFrame);
 }
 
 function onIdle(): void {
+  if (zoomAnim) return;
   paint();
   emitView();
 }
@@ -208,11 +339,13 @@ onMounted(async () => {
     level: NEIGHBORHOOD_LEVEL,
   });
   map.getNode().append(canvas);
+  maps.event.addListener(map, 'center_changed', schedulePaint);
   maps.event.addListener(map, 'idle', onIdle);
   maps.event.addListener(map, 'click', onClick);
   maps.event.addListener(map, 'mousemove', onMouseMove);
   maps.event.addListener(map, 'dragstart', onDragStart);
   maps.event.addListener(map, 'zoom_start', onZoomStart);
+  maps.event.addListener(map, 'zoom_changed', endZoom);
   resizeObserver = new ResizeObserver(() => {
     map?.relayout();
     paint();
@@ -237,6 +370,7 @@ watch(
   () => `${props.focus.lat},${props.focus.lng}`,
   () => {
     if (moved || props.stops.length > 0 || !map || !maps) return;
+    suppressMove();
     map.setCenter(new maps.LatLng(props.focus.lat, props.focus.lng));
     map.setLevel(NEIGHBORHOOD_LEVEL);
     paint();
@@ -245,20 +379,24 @@ watch(
 );
 
 onBeforeUnmount(() => {
+  if (raf) cancelAnimationFrame(raf);
+  if (zoomRaf) cancelAnimationFrame(zoomRaf);
   resizeObserver?.disconnect();
   if (map && maps) {
+    maps.event.removeListener(map, 'center_changed', schedulePaint);
     maps.event.removeListener(map, 'idle', onIdle);
     maps.event.removeListener(map, 'click', onClick);
     maps.event.removeListener(map, 'mousemove', onMouseMove);
     maps.event.removeListener(map, 'dragstart', onDragStart);
     maps.event.removeListener(map, 'zoom_start', onZoomStart);
+    maps.event.removeListener(map, 'zoom_changed', endZoom);
   }
   canvas.remove();
 });
 </script>
 
 <template>
-  <div class="relative h-full min-h-[28rem] w-full">
+  <div class="relative h-full min-h-0 w-full">
     <div ref="host" class="absolute inset-0" />
     <p
       v-if="failed"

@@ -42,12 +42,14 @@ watch(
 </script>
 
 <template>
-  <div v-if="pending" class="mx-auto max-w-[1200px] space-y-3 px-6 py-16" aria-busy="true">
-    <Skeleton class="h-8 w-48" />
-    <Skeleton class="h-64" />
+  <div class="flex h-full min-h-0 flex-1 flex-col">
+    <div v-if="pending" class="mx-auto max-w-[1200px] space-y-3 px-6 py-16" aria-busy="true">
+      <Skeleton class="h-8 w-48" />
+      <Skeleton class="h-64" />
+    </div>
+    <p v-else-if="missing || !plan" class="text-muted px-6 py-16 text-center text-sm">
+      {{ t('plans.notFound') }}
+    </p>
+    <PlanBoard v-else class="min-h-0 flex-1" :plan="plan" @saved="plan = $event" />
   </div>
-  <p v-else-if="missing || !plan" class="text-muted px-6 py-16 text-center text-sm">
-    {{ t('plans.notFound') }}
-  </p>
-  <PlanBoard v-else :plan="plan" @saved="plan = $event" />
 </template>
