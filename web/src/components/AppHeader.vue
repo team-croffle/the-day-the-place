@@ -91,17 +91,11 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
           v-for="item in PRIMARY_NAV"
           :key="item.to"
           :to="item.to"
-          class="text-paper/85 hover:text-paper inline-flex min-h-12 items-center gap-1.5 border-b-2 border-transparent text-base"
+          class="text-paper/85 hover:text-paper inline-flex min-h-12 items-center border-b-2 border-transparent text-base"
           active-class="!border-gold !text-gold"
           :aria-label="t(item.key)"
         >
-          <span>{{ t(item.key) }}</span>
-          <span
-            v-if="'badge' in item"
-            class="bg-gold text-ink rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium"
-          >
-            {{ t(item.badge) }}
-          </span>
+          {{ t(item.key) }}
         </RouterLink>
       </nav>
 
@@ -196,12 +190,6 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
             >
               <AppIcon :name="navIcon(item.to)" />
               <span>{{ t(item.key) }}</span>
-              <span
-                v-if="'badge' in item"
-                class="bg-gold text-ink rounded-full px-1.5 py-0.5 text-[10px] leading-none font-medium"
-              >
-                {{ t(item.badge) }}
-              </span>
             </RouterLink>
           </nav>
         </aside>
