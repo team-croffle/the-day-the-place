@@ -16,7 +16,7 @@
 ```
 
 `web` · `server` · `shared` 는 pnpm 워크스페이스, `collector` 는 독립된 uv 프로젝트다.
-에이전트 규칙은 루트 `AGENTS.md`, 파일 지도는 [docs/CODEMAP.md](docs/CODEMAP.md)다.
+에이전트 규칙은 루트 `AGENTS.md`, 절차는 `.cursor/skills/`, 파일 지도는 [docs/CODEMAP.md](docs/CODEMAP.md)다.
 자세한 내용은 각 디렉토리의 README 를 본다.
 
 - [server/README.md](server/README.md) — 환경 변수, Drizzle, 빌드 산출물 경로
