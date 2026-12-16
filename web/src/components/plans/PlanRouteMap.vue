@@ -27,7 +27,9 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const host = ref<HTMLElement | null>(null);
 const failed = ref(false);
-const hover = ref<{ name: string; kind: string; x: number; y: number } | null>(null);
+const hover = ref<{ name: string; kind: string; image?: string; x: number; y: number } | null>(
+  null,
+);
 let hoverKey: string | null = null;
 let maps: KakaoMapsNamespace | null = null;
 let map: KakaoMapInstance | null = null;
@@ -63,6 +65,7 @@ interface NamedPin {
   key: string;
   name: string;
   kind: string;
+  image?: string;
   x: number;
   y: number;
   pick: PlaceSummary | null;
@@ -167,6 +170,7 @@ function paint(): void {
       key: `stop:${stop.source}:${stop.placeId}`,
       name: stop.name,
       kind: stop.kind,
+      image: stop.image,
       order: index + 1,
     };
   });
@@ -175,6 +179,7 @@ function paint(): void {
       key: point.key,
       name: `${point.order}. ${point.name}`,
       kind: t(point.kind === 'site' ? 'map.kindSite' : 'map.kindMuseum'),
+      ...(point.image ? { image: point.image } : {}),
       x: point.x,
       y: point.y,
       pick: null,
@@ -183,6 +188,9 @@ function paint(): void {
       key: `place:${pin.place.source}:${pin.place.id}`,
       name: pin.place.name,
       kind: t(pin.place.kind === 'site' ? 'map.kindSite' : 'map.kindMuseum'),
+      ...(pin.place.thumbnail || pin.place.image
+        ? { image: pin.place.thumbnail || pin.place.image }
+        : {}),
       x: pin.x,
       y: pin.y,
       pick: pin.place,
@@ -255,12 +263,19 @@ function syncHover(): void {
     prev &&
     prev.name === pin.name &&
     prev.kind === pin.kind &&
+    prev.image === pin.image &&
     prev.x === pin.x &&
     prev.y === pin.y
   ) {
     return;
   }
-  hover.value = { name: pin.name, kind: pin.kind, x: pin.x, y: pin.y };
+  hover.value = {
+    name: pin.name,
+    kind: pin.kind,
+    ...(pin.image ? { image: pin.image } : {}),
+    x: pin.x,
+    y: pin.y,
+  };
 }
 
 function onClick(event?: KakaoMouseEvent): void {
@@ -471,15 +486,23 @@ onBeforeUnmount(() => {
 <template>
   <div class="relative h-full min-h-0 w-full">
     <div ref="host" class="absolute inset-0" />
-    <p
+    <div
       v-if="hover"
-      class="border-line bg-paper pointer-events-none absolute z-10 max-w-56 -translate-x-1/2 rounded-md border px-2.5 py-1.5 shadow-sm"
-      :class="hover.y < 64 ? 'translate-y-3' : '-translate-y-full'"
-      :style="{ left: `${hover.x}px`, top: `${hover.y < 64 ? hover.y + 12 : hover.y - 16}px` }"
+      class="border-line bg-paper pointer-events-none absolute z-10 flex max-w-64 -translate-x-1/2 items-center gap-2 rounded-md border px-2 py-1.5 shadow-sm"
+      :class="hover.y < 72 ? 'translate-y-3' : '-translate-y-full'"
+      :style="{ left: `${hover.x}px`, top: `${hover.y < 72 ? hover.y + 12 : hover.y - 16}px` }"
     >
-      <span class="text-gold block text-[11px]">{{ hover.kind }}</span>
-      <span class="block truncate text-sm font-semibold">{{ hover.name }}</span>
-    </p>
+      <img
+        v-if="hover.image"
+        :src="hover.image"
+        alt=""
+        class="h-10 w-10 shrink-0 rounded object-cover"
+      />
+      <span class="min-w-0">
+        <span class="text-ink block text-xs font-medium">{{ hover.kind }}</span>
+        <span class="text-ink block truncate text-sm font-semibold">{{ hover.name }}</span>
+      </span>
+    </div>
     <p
       v-if="failed"
       class="text-muted absolute right-4 bottom-4 rounded-md bg-white px-3 py-2 text-xs shadow-sm"
