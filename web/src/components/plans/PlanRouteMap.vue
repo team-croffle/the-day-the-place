@@ -1,8 +1,16 @@
 <script setup lang="ts">
-import type { PlaceSummary, PlanMapBox, PlanStop } from '@nest-vue/shared';
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import {
+  API_ROUTES,
+  planVisitOnDate,
+  type PlaceDetail,
+  type PlaceSummary,
+  type PlanMapBox,
+  type PlanStop,
+} from '@nest-vue/shared';
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 
+import { apiFetch } from '@/composables/useApi';
 import { loadKakaoMaps } from '@/lib/kakaoMap';
 import type {
   KakaoLatLng,
@@ -16,6 +24,8 @@ const props = defineProps<{
   candidates: PlaceSummary[];
   focus: { lat: number; lng: number };
   pickable: boolean;
+  /** 이 날의 휴무를 판별할 계획 날짜. YYYY-MM-DD. */
+  onDate: string;
 }>();
 
 const emit = defineEmits<{
@@ -27,10 +37,21 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const host = ref<HTMLElement | null>(null);
 const failed = ref(false);
-const hover = ref<{ name: string; kind: string; image?: string; x: number; y: number } | null>(
-  null,
-);
+const hover = ref<{
+  name: string;
+  kind: string;
+  image?: string;
+  x: number;
+  y: number;
+  source: string;
+  id: string;
+} | null>(null);
 let hoverKey: string | null = null;
+const hoursText = ref<string | null>(null);
+const hoursStatus = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle');
+const hoursByPlace = new Map<string, string | null>();
+let hoursTicket = 0;
+const visit = computed(() => planVisitOnDate(hoursText.value, props.onDate));
 let maps: KakaoMapsNamespace | null = null;
 let map: KakaoMapInstance | null = null;
 let resizeObserver: ResizeObserver | null = null;
@@ -46,7 +67,7 @@ function noteUserMove(): void {
   moved = true;
 }
 
-const NEIGHBORHOOD_LEVEL = 7;
+const NEIGHBORHOOD_LEVEL = 8;
 const HIT_PX = 16;
 /** 카카오 타일 줌 애니메이션 길이. 기본 지도와 같다. */
 const ZOOM_ANIM_MS = 300;
@@ -68,6 +89,8 @@ interface NamedPin {
   image?: string;
   x: number;
   y: number;
+  source: string;
+  id: string;
   pick: PlaceSummary | null;
 }
 
@@ -171,6 +194,8 @@ function paint(): void {
       name: stop.name,
       kind: stop.kind,
       image: stop.image,
+      source: stop.source,
+      id: stop.placeId,
       order: index + 1,
     };
   });
@@ -182,17 +207,21 @@ function paint(): void {
       ...(point.image ? { image: point.image } : {}),
       x: point.x,
       y: point.y,
+      source: point.source,
+      id: point.id,
       pick: null,
     })),
     ...candidatePins.map((pin) => ({
       key: `place:${pin.place.source}:${pin.place.id}`,
       name: pin.place.name,
       kind: t(pin.place.kind === 'site' ? 'map.kindSite' : 'map.kindMuseum'),
-      ...(pin.place.thumbnail || pin.place.image
-        ? { image: pin.place.thumbnail || pin.place.image }
+      ...(pin.place.image || pin.place.thumbnail
+        ? { image: pin.place.image || pin.place.thumbnail }
         : {}),
       x: pin.x,
       y: pin.y,
+      source: pin.place.source,
+      id: pin.place.id,
       pick: pin.place,
     })),
   ];
@@ -264,6 +293,8 @@ function syncHover(): void {
     prev.name === pin.name &&
     prev.kind === pin.kind &&
     prev.image === pin.image &&
+    prev.source === pin.source &&
+    prev.id === pin.id &&
     prev.x === pin.x &&
     prev.y === pin.y
   ) {
@@ -275,8 +306,47 @@ function syncHover(): void {
     ...(pin.image ? { image: pin.image } : {}),
     x: pin.x,
     y: pin.y,
+    source: pin.source,
+    id: pin.id,
   };
 }
+
+async function loadHours(key: string): Promise<void> {
+  const ticket = ++hoursTicket;
+  if (!key || !hover.value) {
+    hoursText.value = null;
+    hoursStatus.value = 'idle';
+    return;
+  }
+  const cached = hoursByPlace.get(key);
+  if (cached !== undefined) {
+    hoursText.value = cached;
+    hoursStatus.value = 'ready';
+    return;
+  }
+  const { source, id } = hover.value;
+  hoursText.value = null;
+  hoursStatus.value = 'loading';
+  try {
+    const detail = await apiFetch<PlaceDetail>(`/${API_ROUTES.PLACES}/${source}/${id}`);
+    if (ticket !== hoursTicket) return;
+    const text = detail.hours?.trim() || null;
+    hoursByPlace.set(key, text);
+    hoursText.value = text;
+    hoursStatus.value = 'ready';
+  } catch {
+    if (ticket !== hoursTicket) return;
+    hoursText.value = null;
+    hoursStatus.value = 'failed';
+  }
+}
+
+watch(
+  () => (hover.value ? `${hover.value.source}:${hover.value.id}` : ''),
+  (key) => {
+    void loadHours(key);
+  },
+);
 
 function onClick(event?: KakaoMouseEvent): void {
   if (!props.pickable || !event || !map) return;
@@ -488,20 +558,33 @@ onBeforeUnmount(() => {
     <div ref="host" class="absolute inset-0" />
     <div
       v-if="hover"
-      class="border-line bg-paper pointer-events-none absolute z-10 flex max-w-64 -translate-x-1/2 items-center gap-2 rounded-md border px-2 py-1.5 shadow-sm"
-      :class="hover.y < 72 ? 'translate-y-3' : '-translate-y-full'"
-      :style="{ left: `${hover.x}px`, top: `${hover.y < 72 ? hover.y + 12 : hover.y - 16}px` }"
+      class="border-line bg-paper pointer-events-none absolute z-10 w-64 -translate-x-1/2 overflow-hidden rounded-md border shadow-sm"
+      :class="hover.y < 280 ? 'translate-y-3' : '-translate-y-full'"
+      :style="{ left: `${hover.x}px`, top: `${hover.y < 280 ? hover.y + 14 : hover.y - 16}px` }"
     >
-      <img
-        v-if="hover.image"
-        :src="hover.image"
-        alt=""
-        class="h-10 w-10 shrink-0 rounded object-cover"
-      />
-      <span class="min-w-0">
-        <span class="text-ink block text-xs font-medium">{{ hover.kind }}</span>
-        <span class="text-ink block truncate text-sm font-semibold">{{ hover.name }}</span>
-      </span>
+      <img v-if="hover.image" :src="hover.image" alt="" class="h-40 w-full object-cover" />
+      <div class="px-3 py-2">
+        <p class="text-ink text-xs font-medium">{{ hover.kind }}</p>
+        <p class="text-ink line-clamp-2 text-sm font-semibold">{{ hover.name }}</p>
+        <p v-if="hoursStatus === 'loading'" class="text-muted mt-1 text-xs">
+          {{ t('plans.hoursLoading') }}
+        </p>
+        <p v-else-if="hoursStatus === 'failed'" class="text-muted mt-1 text-xs">
+          {{ t('plans.hoursFailed') }}
+        </p>
+        <template v-else-if="hoursStatus === 'ready'">
+          <p v-if="visit.closed === true" class="text-ink mt-1 text-sm font-semibold">
+            {{ t('plans.closedDay') }}
+          </p>
+          <p v-else-if="visit.closed === false" class="text-ink mt-1 text-sm font-semibold">
+            {{ t('plans.openDay') }}
+          </p>
+          <p v-if="visit.text" class="text-ink mt-1 text-xs leading-snug whitespace-pre-line">
+            {{ visit.text }}
+          </p>
+          <p v-else class="text-muted mt-1 text-xs">{{ t('plans.hoursMissing') }}</p>
+        </template>
+      </div>
     </div>
     <p
       v-if="failed"

@@ -6,6 +6,7 @@ import {
   nearbyPlanPlaces,
   planDays,
   planTitle,
+  planVisitOnDate,
 } from '@nest-vue/shared';
 
 describe('planDays', () => {
@@ -104,5 +105,26 @@ describe('nearbyPlanPlaces', () => {
     ).toEqual(['edge']);
     expect(nearbyPlanPlaces(places, box, new Set(), 1)).toHaveLength(1);
     expect(nearbyPlanPlaces(places, { ...box, swLat: 40 }, new Set())).toEqual([]);
+  });
+});
+
+describe('planVisitOnDate', () => {
+  const hours = '10:00-18:00\n휴무 월요일';
+
+  it('휴무 요일과 적힌 달력 날만 쉬는 날로 본다', () => {
+    expect(planVisitOnDate(hours, '2026-12-14')).toMatchObject({ closed: true });
+    expect(planVisitOnDate(hours, '2026-12-16')).toMatchObject({ closed: false, text: hours });
+    expect(planVisitOnDate('10:00-18:00', '2026-12-14')).toEqual({
+      closed: null,
+      text: '10:00-18:00',
+    });
+    expect(planVisitOnDate('휴무 1월 1일', '2026-01-01').closed).toBe(true);
+    expect(planVisitOnDate('휴무 1월 1일', '2026-01-02').closed).toBeNull();
+    expect(planVisitOnDate('휴무 1월 21일', '2026-01-01').closed).toBeNull();
+    expect(planVisitOnDate('휴무 1월 21일', '2026-01-21').closed).toBe(true);
+    expect(planVisitOnDate('10:00-18:00\n휴무 월요일\n1월 1일', '2026-01-01').closed).toBe(true);
+    expect(planVisitOnDate('휴무 설날', '2026-12-14').closed).toBeNull();
+    expect(planVisitOnDate('연중무휴', '2026-12-14').closed).toBe(false);
+    expect(planVisitOnDate('  ', '2026-12-14')).toEqual({ closed: null, text: null });
   });
 });
