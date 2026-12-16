@@ -1,6 +1,7 @@
 export * from './catalog-state';
 export * from './auth';
 export * from './favorites';
+export * from './plans';
 export * from './reviews';
 export * from './visits';
 export * from './collect-cursors';
