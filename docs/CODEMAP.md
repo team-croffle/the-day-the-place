@@ -1,7 +1,7 @@
 # 코드맵 — 파일 구조 · 역할 · 연관성
 
 코드를 읽기 전에 먼저 보는 지도다. 어떤 파일이 있고, 각자 무슨 일을 하고, 서로 어떻게 물려 있는지를 적는다.
-규칙은 [`AGENTS.md`](../AGENTS.md), 절차는 [`.cursor/skills/`](../.cursor/skills/), 제품 계획은 로컬 [`.ai/ROADMAP.md`](../.ai/ROADMAP.md)를 본다.
+규칙은 [`AGENTS.md`](../AGENTS.md), 절차는 [`.claude/skills/`](../.claude/skills/), 제품 계획은 로컬 [`.ai/ROADMAP.md`](../.ai/ROADMAP.md)를 본다.
 구조가 바뀌면 같은 작업 단위에서 이 파일을 고친다(`codemap` 스킬).
 
 ## 한눈에 보기
@@ -49,7 +49,8 @@ the-day-the-place/
 │  └─ history/YYYY-MM-DD/   작업 이력. 핵심 결정만
 ├─ .note/                   사용자가 보는 로컬 정리. .gitignore. 배포할-때.md
 ├─ .github/                 PR 템플릿, labeler, workflows/ci.yml
-├─ .cursor/skills/          절차. 시안·코드맵·문서·이력·커밋·리뷰·테스트·푸시
+├─ .claude/skills/          절차. Cursor·Claude Code. 시안·코드맵·문서·이력·커밋·리뷰·테스트·푸시
+├─ CLAUDE.md                @AGENTS.md. Claude Code가 매 세션에 읽는다
 ├─ .cursor/mcp.json         Eraser MCP. 로그인 전에는 그림을 만들지 못한다
 ├─ .husky/pre-commit        lint-staged 실행
 ├─ docs/                    CODEMAP.md, ARCHITECTURE.ko.md, img/architecture PNG 3장
@@ -260,7 +261,8 @@ DB에 남는 수집 결과는 추출된 전시 행과 출처별 마지막 글 �
 | `.github/labeler.yml`, `.github/workflows/labeler.yml` | PR에서 바뀐 경로로 `server` `web` `shared` `collector` 라벨을 붙인다. `sync-labels: true`                                                                                                                                                                                                         | `actions/labeler@v7`. master로 향하는 PR만     |
 | `.github/workflows/ci.yml`                             | master 푸시와 PR에서 install → lint → format:check → typecheck → test. 다른 브랜치 푸시만으로는 돌지 않는다. Node 22, pnpm은 `packageManager` 값                                                                                                                                                  | Python 검사는 CI에 없다                        |
 | `.github/workflows/release.yml`                        | Actions에서 버전을 적어 master에서만 실행한다. 루트 `package.json`을 그 버전으로 커밋하고 git 태그 `v0.1.0`을 푸시한 뒤 API 이미지를 GHCR에 올린다. 이미지 태그는 `0.1.0`, `v0.1.0`이고, 하이픈이 없는 버전이면 `latest`도 갱신한다. 초안 GitHub Release를 만든다. `docker/Dockerfile`의 `runner` | `ghcr.io/team-croffle/dayplace`                |
-| `.cursor/skills/`                                      | 시안, 코드맵, 라이브러리 문서, 작업 이력, 커밋, 리뷰, 테스트, 푸시. 본문은 그 일이 있을 때만 읽는다. 리뷰는 보안·제품 계약·정합성·명세·구조·이름을 보고만 한다                                                                                                                                    | `AGENTS.md`가 언제 어느 스킬을 쓰는지 가리킨다 |
+| `.claude/skills/`                                      | 시안, 코드맵, 라이브러리 문서, 작업 이력, 커밋, 리뷰, 테스트, 푸시. 본문은 그 일이 있을 때만 읽는다. Claude Code의 스킬 경로이고 Cursor도 호환으로 읽는다. 리뷰는 보안·제품 계약·정합성·명세·구조·이름을 보고만 한다                                                                              | `AGENTS.md`가 언제 어느 스킬을 쓰는지 가리킨다 |
+| `CLAUDE.md`                                            | `@AGENTS.md`. Claude Code가 매 세션에 읽는다                                                                                                                                                                                                                                                      | `AGENTS.md`                                    |
 | `docker/docker-compose.dev.yaml`                       | 개발용. Postgres 18 + Redis 8(볼륨) + Adminer를 띄운다. 서버는 `server` 프로파일이라 기본으로 안 뜬다. 작업자는 호스트의 `pnpm dev`가 켠다                                                                                                                                                        | `pnpm docker:dev`                              |
 | `docker/docker-compose.yaml`                           | 배포용. Postgres(포트 미공개) + Redis 8(볼륨) + GHCR의 API 이미지 + 같은 이미지의 카탈로그 작업자. 작업자에는 Tour 키, 전시 키, Redis, DB만 넘긴다. 작업자 헬스체크는 끈다. `REDIS_URL`을 비우면 compose 망의 Redis를 쓴다. `up --build`는 그 머신에서 다시 만든다                                | `pnpm docker:prod`                             |
 | `docker/Dockerfile`                                    | 서버 멀티스테이지 빌드. runner에 `/api/health` 헬스체크                                                                                                                                                                                                                                           | 컨텍스트는 저장소 루트                         |
