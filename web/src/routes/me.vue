@@ -3,6 +3,7 @@ import {
   API_ROUTES,
   MAP_REGION_CHIPS,
   type FavoriteItem,
+  type PlanCard,
   type ReviewItem,
   type VisitItem,
 } from '@nest-vue/shared';
@@ -15,8 +16,6 @@ import { apiFetch } from '@/composables/useApi';
 import { authClient } from '@/lib/authClient';
 import { placeDetailPath } from '@/lib/placePath';
 
-const PLAN_COUNT = 0;
-
 const { t, locale } = useI18n();
 const router = useRouter();
 const session = authClient.useSession();
@@ -24,6 +23,7 @@ const session = authClient.useSession();
 const tab = ref<'plans' | 'visits' | 'favorites' | 'alerts'>('plans');
 const regions = MAP_REGION_CHIPS.filter((chip) => chip.code !== 'all');
 const favorites = ref<FavoriteItem[]>([]);
+const plans = ref<PlanCard[]>([]);
 const visits = ref<VisitItem[]>([]);
 const myReviews = ref<ReviewItem[]>([]);
 const favoriteCount = computed(() => favorites.value.length);
@@ -33,7 +33,7 @@ const visitCount = computed(
 const reviewCount = computed(() => myReviews.value.length);
 const unverifiedReviews = computed(() => myReviews.value.filter((item) => !item.visitId));
 const tabs = computed(() => [
-  { id: 'plans' as const, label: 'me.tabPlans', count: PLAN_COUNT },
+  { id: 'plans' as const, label: 'me.tabPlans', count: plans.value.length },
   {
     id: 'visits' as const,
     label: 'me.tabVisits',
@@ -67,12 +67,14 @@ watch(
 );
 
 async function loadMine(): Promise<void> {
-  const [favoriteRows, visitRows, reviewRows] = await Promise.all([
+  const [favoriteRows, visitRows, reviewRows, planRows] = await Promise.all([
     apiFetch<FavoriteItem[]>(`/${API_ROUTES.FAVORITES}`).catch(() => [] as FavoriteItem[]),
     apiFetch<VisitItem[]>(`/${API_ROUTES.VISITS}`).catch(() => [] as VisitItem[]),
     apiFetch<ReviewItem[]>(`/${API_ROUTES.REVIEWS}/mine`).catch(() => [] as ReviewItem[]),
+    apiFetch<PlanCard[]>(`/${API_ROUTES.PLANS}/mine`).catch(() => [] as PlanCard[]),
   ]);
   favorites.value = favoriteRows;
+  plans.value = planRows;
   visits.value = visitRows;
   myReviews.value = reviewRows;
 }
@@ -164,7 +166,9 @@ async function logout(): Promise<void> {
         </div>
         <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
           <p class="text-muted text-xs">{{ t('me.plansMade') }}</p>
-          <p class="mt-2 text-3xl font-semibold">{{ t('me.itemCount', { count: PLAN_COUNT }) }}</p>
+          <p class="mt-2 text-3xl font-semibold">
+            {{ t('me.itemCount', { count: plans.length }) }}
+          </p>
         </div>
         <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
           <p class="text-muted text-xs">{{ t('me.favorites') }}</p>
@@ -197,14 +201,27 @@ async function logout(): Promise<void> {
             </button>
           </div>
 
-          <div v-if="tab === 'plans'" class="mt-4 bg-white px-6 py-12 text-center shadow-sm">
-            <p class="text-muted text-sm">{{ t('me.emptyPlans') }}</p>
-            <RouterLink
-              to="/plans/new"
-              class="bg-gold text-ink hover:bg-gold-hover mt-4 inline-flex rounded-md px-4 py-2 text-sm font-medium"
-            >
-              {{ t('me.newPlan') }}
-            </RouterLink>
+          <div v-if="tab === 'plans'" class="mt-4 bg-white shadow-sm">
+            <ul v-if="plans.length > 0" class="divide-y divide-[#e6dfd2]">
+              <li v-for="plan in plans" :key="plan.id">
+                <RouterLink :to="`/plans/${plan.id}`" class="block px-6 py-4">
+                  <p class="font-medium">{{ plan.title }}</p>
+                  <p class="text-muted mt-1 text-sm">
+                    {{ plan.startsOn }} – {{ plan.endsOn }} ·
+                    {{ t('plans.stopCount', { count: plan.stopCount }) }}
+                  </p>
+                </RouterLink>
+              </li>
+            </ul>
+            <div class="px-6 py-12 text-center">
+              <p v-if="plans.length === 0" class="text-muted text-sm">{{ t('me.emptyPlans') }}</p>
+              <RouterLink
+                to="/plans/new"
+                class="bg-gold text-ink hover:bg-gold-hover mt-4 inline-flex rounded-md px-4 py-2 text-sm font-medium"
+              >
+                {{ t('me.newPlan') }}
+              </RouterLink>
+            </div>
           </div>
           <ul
             v-else-if="tab === 'visits' && (visits.length > 0 || unverifiedReviews.length > 0)"
