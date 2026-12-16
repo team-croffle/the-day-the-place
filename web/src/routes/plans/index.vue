@@ -1,11 +1,48 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { API_ROUTES, type PlanCard } from '@nest-vue/shared';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute } from 'vue-router';
 
+import Skeleton from '@/components/Skeleton.vue';
+import { apiFetch } from '@/composables/useApi';
+import { authClient } from '@/lib/authClient';
+
 const { t } = useI18n();
 const route = useRoute();
+const session = authClient.useSession();
 const tab = computed(() => (route.query.tab === 'shared' ? 'shared' : 'mine'));
+const plans = ref<PlanCard[]>([]);
+const pending = ref(false);
+const failed = ref(false);
+
+async function load(): Promise<void> {
+  pending.value = true;
+  failed.value = false;
+  plans.value = [];
+  if (tab.value === 'mine' && !session.value.data) {
+    pending.value = false;
+    return;
+  }
+  try {
+    const path =
+      tab.value === 'shared' ? `/${API_ROUTES.PLANS}/shared` : `/${API_ROUTES.PLANS}/mine`;
+    plans.value = await apiFetch<PlanCard[]>(path);
+  } catch {
+    failed.value = true;
+  } finally {
+    pending.value = false;
+  }
+}
+
+watch(
+  () => [tab.value, session.value.isPending, session.value.data] as const,
+  ([, isPending]) => {
+    if (isPending) return;
+    void load();
+  },
+  { immediate: true },
+);
 </script>
 
 <template>
@@ -38,7 +75,6 @@ const tab = computed(() => (route.query.tab === 'shared' ? 'shared' : 'mine'));
           to="/plans"
           class="-mb-px border-b-2 pb-2"
           :class="tab === 'mine' ? 'border-ink font-medium' : 'text-muted border-transparent'"
-          aria-current-value="false"
           role="tab"
           :aria-selected="tab === 'mine'"
         >
@@ -48,16 +84,56 @@ const tab = computed(() => (route.query.tab === 'shared' ? 'shared' : 'mine'));
           to="/plans?tab=shared"
           class="-mb-px border-b-2 pb-2"
           :class="tab === 'shared' ? 'border-ink font-medium' : 'text-muted border-transparent'"
-          aria-current-value="false"
           role="tab"
           :aria-selected="tab === 'shared'"
         >
           {{ t('plans.shared') }}
         </RouterLink>
       </div>
-      <p class="text-muted mt-8 rounded-lg bg-white px-6 py-16 text-center text-sm shadow-sm">
+
+      <div
+        v-if="pending || (tab === 'mine' && session.isPending)"
+        class="mt-8 space-y-3"
+        aria-busy="true"
+      >
+        <Skeleton class="h-24" />
+        <Skeleton class="h-24" />
+      </div>
+      <p
+        v-else-if="tab === 'mine' && !session.data"
+        class="text-muted mt-8 rounded-lg bg-white px-6 py-16 text-center text-sm shadow-sm"
+      >
+        <RouterLink to="/login" class="text-ink underline">{{ t('plans.login') }}</RouterLink>
+      </p>
+      <p
+        v-else-if="failed"
+        class="text-muted mt-8 rounded-lg bg-white px-6 py-16 text-center text-sm shadow-sm"
+      >
+        {{ t('plans.loadFailed') }}
+      </p>
+      <p
+        v-else-if="plans.length === 0"
+        class="text-muted mt-8 rounded-lg bg-white px-6 py-16 text-center text-sm shadow-sm"
+      >
         {{ tab === 'mine' ? t('plans.emptyMine') : t('plans.emptyShared') }}
       </p>
+      <ul v-else class="mt-8 grid gap-4 sm:grid-cols-2">
+        <li v-for="plan in plans" :key="plan.id">
+          <RouterLink
+            :to="`/plans/${plan.id}`"
+            class="block rounded-lg bg-white px-5 py-5 shadow-sm"
+          >
+            <p class="text-muted text-xs">
+              {{ plan.startsOn }} – {{ plan.endsOn }}
+              <span v-if="tab === 'mine'"> · {{ t(`plans.${plan.visibility}`) }}</span>
+            </p>
+            <h2 class="mt-2 text-lg font-semibold">{{ plan.title }}</h2>
+            <p class="text-muted mt-2 text-sm">
+              {{ plan.authorName }} · {{ t('plans.stopCount', { count: plan.stopCount }) }}
+            </p>
+          </RouterLink>
+        </li>
+      </ul>
     </div>
   </div>
 </template>

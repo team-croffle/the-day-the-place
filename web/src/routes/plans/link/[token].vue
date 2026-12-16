@@ -1,0 +1,51 @@
+<script setup lang="ts">
+import { API_ROUTES, type PlanDetail } from '@nest-vue/shared';
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
+
+import PlanBoard from '@/components/plans/PlanBoard.vue';
+import Skeleton from '@/components/Skeleton.vue';
+import { apiFetch } from '@/composables/useApi';
+
+const route = useRoute();
+const { t } = useI18n();
+const plan = ref<PlanDetail | null>(null);
+const pending = ref(true);
+const missing = ref(false);
+
+const token = computed(() => {
+  const value = 'token' in route.params ? route.params.token : '';
+  return typeof value === 'string' ? value : '';
+});
+
+watch(
+  token,
+  async (value) => {
+    pending.value = true;
+    missing.value = false;
+    plan.value = null;
+    try {
+      plan.value = await apiFetch<PlanDetail>(
+        `/${API_ROUTES.PLANS}/link/${encodeURIComponent(value)}`,
+      );
+    } catch {
+      missing.value = true;
+    } finally {
+      pending.value = false;
+    }
+  },
+  { immediate: true },
+);
+</script>
+
+<template>
+  <div v-if="pending" class="mx-auto max-w-[1200px] space-y-3 px-6 py-16" aria-busy="true">
+    <Skeleton class="h-8 w-48" />
+    <Skeleton class="h-64" />
+  </div>
+  <p v-else-if="missing || !plan" class="text-muted px-6 py-16 text-center text-sm">
+    {{ t('plans.notFound') }}
+  </p>
+  <PlanBoard v-else :plan="plan" @saved="plan = $event" />
+</template>
