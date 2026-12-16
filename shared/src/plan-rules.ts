@@ -4,8 +4,8 @@ import { PLAN_VISIBILITIES, type PlanVisibility } from './types/plan';
 export const MAX_PLAN_DAYS = 14;
 export const MAX_STOPS_PER_DAY = 12;
 export const MAX_PLAN_TITLE = 80;
-/** 지도에서 한 번에 고르게 보여 주는 주변 장소. */
-export const PLAN_NEARBY_LIMIT = 12;
+/** 지금 지도 가운데 주변에서 한 번에 보여 주는 장소. */
+export const PLAN_NEARBY_LIMIT = 36;
 
 /** 지금 지도에 보이는 범위. */
 export interface PlanMapBox {
@@ -127,6 +127,52 @@ export function nearbyPlanPlaces<
   }
   ranked.sort((a, b) => a.distance - b.distance);
   return ranked.slice(0, limit).map((item) => item.place);
+}
+
+const WEEKDAY_KO = ['일', '월', '화', '수', '목', '금', '토'] as const;
+
+export interface PlanVisitHours {
+  /** 휴무 문장으로 그 날을 판별하면 true/false. 문장만으로 모르면 null. */
+  closed: boolean | null;
+  /** 이용시간 원문. 없으면 null. */
+  text: string | null;
+}
+
+function mentionsWeekday(line: string, day: string): boolean {
+  if (line.includes(`${day}요일`) || line.includes(`${day}요`)) return true;
+  return new RegExp(`(?:^|[\\s,·/])${day}(?=$|[\\s,·/])`).test(line);
+}
+
+function mentionsMonthDay(line: string, month: number, day: number): boolean {
+  return new RegExp(`(?:^|[^0-9])${month}\\s*월\\s*${day}(?![0-9])\\s*일`).test(line);
+}
+
+/**
+ * 이용시간 문장과 계획 날짜로 그날 휴무인지 본다.
+ * `휴무 월요일`은 그 요일만 휴무다. `1월 1일`은 그 달력 날만 휴무다.
+ * 휴무 문장이 없으면 null이라 쉬는 날로 단정하지 않는다.
+ */
+export function planVisitOnDate(hours: string | null | undefined, date: string): PlanVisitHours {
+  const text = hours?.trim() ? hours.trim() : null;
+  if (!text) return { closed: null, text: null };
+  const utc = parsePlanDate(date);
+  if (utc === null) return { closed: null, text };
+  const when = new Date(utc);
+  const weekday = WEEKDAY_KO[when.getUTCDay()] ?? '';
+  const lines = text.split('\n');
+  const closedAt = lines.findIndex((line) => /휴무|휴관|휴일|정기휴/.test(line));
+  if (closedAt === -1) {
+    return { closed: /연중무휴/.test(text) ? false : null, text };
+  }
+  const blob = lines.slice(closedAt).join('\n');
+  if (
+    mentionsWeekday(blob, weekday) ||
+    mentionsMonthDay(blob, when.getUTCMonth() + 1, when.getUTCDate())
+  ) {
+    return { closed: true, text };
+  }
+  const anyWeekday = WEEKDAY_KO.some((day) => mentionsWeekday(blob, day));
+  return { closed: anyWeekday ? false : null, text };
 }
 
 /** 박물관·유적지이고 좌표가 있을 때만 계획에 담는다. */

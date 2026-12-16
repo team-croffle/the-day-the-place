@@ -415,6 +415,11 @@
     "notFound": "This plan could not be found.",
     "routeEmpty": "Places you add are drawn here in order.",
     "routePick": "Hover an open circle to see its name. Tap it to add it to this day.",
+    "closedDay": "Closed on this day",
+    "openDay": "Open on this day",
+    "hoursMissing": "No opening hours are listed",
+    "hoursFailed": "Opening hours could not be checked",
+    "hoursLoading": "Checking opening hours",
     "mapFailed": "The map could not be loaded.",
     "stopCount": "{count} places",
     "login": "Sign in to see your plans."

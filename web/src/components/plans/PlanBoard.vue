@@ -439,6 +439,7 @@ async function copyShare(): Promise<void> {
           :stops="mapStops"
           :candidates="nearby"
           :focus="focus"
+          :on-date="selected?.date ?? ''"
           :pickable="editable"
           @view="onView"
           @pick="addPlace"
