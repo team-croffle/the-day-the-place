@@ -3,6 +3,7 @@ import {
   catalogPlaceForPlan,
   groupPlanStops,
   isListedPlan,
+  nearbyPlanPlaces,
   planDays,
   planTitle,
 } from '@nest-vue/shared';
@@ -81,5 +82,27 @@ describe('groupPlanStops', () => {
         })),
       ),
     ).toBeNull();
+  });
+});
+
+describe('nearbyPlanPlaces', () => {
+  const box = { swLat: 37.4, swLng: 126.8, neLat: 37.7, neLng: 127.2 };
+  const places = [
+    { source: 'tour', id: 'far', lat: 35.1, lng: 129.0 },
+    { source: 'tour', id: 'edge', lat: 37.45, lng: 126.9 },
+    { source: 'tour', id: 'center', lat: 37.55, lng: 127.0 },
+    { source: 'tour', id: 'bad', lat: Number.NaN, lng: 127 },
+  ];
+
+  it('지도 한가운데에 가까운 순으로, 그날에 담긴 곳과 화면 밖은 빼다', () => {
+    expect(nearbyPlanPlaces(places, box, new Set()).map((place) => place.id)).toEqual([
+      'center',
+      'edge',
+    ]);
+    expect(
+      nearbyPlanPlaces(places, box, new Set(['tour:center'])).map((place) => place.id),
+    ).toEqual(['edge']);
+    expect(nearbyPlanPlaces(places, box, new Set(), 1)).toHaveLength(1);
+    expect(nearbyPlanPlaces(places, { ...box, swLat: 40 }, new Set())).toEqual([]);
   });
 });
