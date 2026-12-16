@@ -27,6 +27,8 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const host = ref<HTMLElement | null>(null);
 const failed = ref(false);
+const hover = ref<{ name: string; kind: string; x: number; y: number } | null>(null);
+let hoverKey: string | null = null;
 let maps: KakaoMapsNamespace | null = null;
 let map: KakaoMapInstance | null = null;
 let resizeObserver: ResizeObserver | null = null;
@@ -57,8 +59,17 @@ interface CandidatePin {
   place: PlaceSummary;
 }
 
+interface NamedPin {
+  key: string;
+  name: string;
+  kind: string;
+  x: number;
+  y: number;
+  pick: PlaceSummary | null;
+}
+
 let candidatePins: CandidatePin[] = [];
-let stopPins: { x: number; y: number }[] = [];
+let namedPins: NamedPin[] = [];
 let raf = 0;
 let zoomRaf = 0;
 
@@ -148,11 +159,35 @@ function paint(): void {
   candidatePins = props.pickable
     ? props.candidates.map((place) => ({ ...screenPoint(place.lat, place.lng), place }))
     : [];
-  const points = props.stops.map((stop) => ({
-    ...screenPoint(stop.lat, stop.lng),
-    site: stop.kind === 'site',
-  }));
-  stopPins = points.map((point) => ({ x: point.x, y: point.y }));
+  const points = props.stops.map((stop, index) => {
+    const point = screenPoint(stop.lat, stop.lng);
+    return {
+      ...point,
+      site: stop.kind === 'site',
+      key: `stop:${stop.source}:${stop.placeId}`,
+      name: stop.name,
+      kind: stop.kind,
+      order: index + 1,
+    };
+  });
+  namedPins = [
+    ...points.map((point) => ({
+      key: point.key,
+      name: `${point.order}. ${point.name}`,
+      kind: t(point.kind === 'site' ? 'map.kindSite' : 'map.kindMuseum'),
+      x: point.x,
+      y: point.y,
+      pick: null,
+    })),
+    ...candidatePins.map((pin) => ({
+      key: `place:${pin.place.source}:${pin.place.id}`,
+      name: pin.place.name,
+      kind: t(pin.place.kind === 'site' ? 'map.kindSite' : 'map.kindMuseum'),
+      x: pin.x,
+      y: pin.y,
+      pick: pin.place,
+    })),
+  ];
 
   for (const pin of candidatePins) {
     ctx.beginPath();
@@ -186,43 +221,79 @@ function paint(): void {
     ctx.textBaseline = 'middle';
     ctx.fillText(String(index + 1), point.x, point.y + 0.5);
   }
+  syncHover();
 }
 
-function nearestCandidate(x: number, y: number): PlaceSummary | null {
-  let best: PlaceSummary | null = null;
+function nearestPin(x: number, y: number): NamedPin | null {
+  let best: NamedPin | null = null;
   let bestDistance = HIT_PX;
-  for (const pin of candidatePins) {
+  let bestStop: NamedPin | null = null;
+  let bestStopDistance = HIT_PX;
+  for (const pin of namedPins) {
     const distance = Math.hypot(pin.x - x, pin.y - y);
+    if (distance > bestDistance && distance > bestStopDistance) continue;
+    if (!pin.pick && distance <= bestStopDistance) {
+      bestStop = pin;
+      bestStopDistance = distance;
+    }
     if (distance <= bestDistance) {
-      best = pin.place;
+      best = pin;
       bestDistance = distance;
     }
   }
-  return best;
+  return bestStop ?? best;
+}
+
+function syncHover(): void {
+  const pin = hoverKey ? namedPins.find((item) => item.key === hoverKey) : undefined;
+  if (!pin) {
+    if (hover.value) hover.value = null;
+    return;
+  }
+  const prev = hover.value;
+  if (
+    prev &&
+    prev.name === pin.name &&
+    prev.kind === pin.kind &&
+    prev.x === pin.x &&
+    prev.y === pin.y
+  ) {
+    return;
+  }
+  hover.value = { name: pin.name, kind: pin.kind, x: pin.x, y: pin.y };
 }
 
 function onClick(event?: KakaoMouseEvent): void {
   if (!props.pickable || !event || !map) return;
   const point = map.getProjection().containerPointFromCoords(event.latLng);
-  for (const pin of stopPins) {
-    if (Math.hypot(pin.x - point.x, pin.y - point.y) <= HIT_PX) return;
-  }
-  const place = nearestCandidate(point.x, point.y);
-  if (place) emit('pick', place);
+  const pin = nearestPin(point.x, point.y);
+  if (pin?.pick) emit('pick', pin.pick);
 }
 
 function onMouseMove(event?: KakaoMouseEvent): void {
   if (!map) return;
-  if (!props.pickable || !event) {
+  if (!event) {
+    hoverKey = null;
     map.getNode().style.cursor = '';
+    syncHover();
     return;
   }
   const point = map.getProjection().containerPointFromCoords(event.latLng);
-  map.getNode().style.cursor = nearestCandidate(point.x, point.y) ? 'pointer' : '';
+  const pin = nearestPin(point.x, point.y);
+  hoverKey = pin?.key ?? null;
+  map.getNode().style.cursor = pin?.pick ? 'pointer' : '';
+  syncHover();
+}
+
+function onMouseOut(): void {
+  hoverKey = null;
+  if (map) map.getNode().style.cursor = '';
+  syncHover();
 }
 
 function onDragStart(): void {
   noteUserMove();
+  onMouseOut();
 }
 
 function resolveZoomAnchor(anim: ZoomAnim): boolean {
@@ -343,6 +414,7 @@ onMounted(async () => {
   maps.event.addListener(map, 'idle', onIdle);
   maps.event.addListener(map, 'click', onClick);
   maps.event.addListener(map, 'mousemove', onMouseMove);
+  maps.event.addListener(map, 'mouseout', onMouseOut);
   maps.event.addListener(map, 'dragstart', onDragStart);
   maps.event.addListener(map, 'zoom_start', onZoomStart);
   maps.event.addListener(map, 'zoom_changed', endZoom);
@@ -387,6 +459,7 @@ onBeforeUnmount(() => {
     maps.event.removeListener(map, 'idle', onIdle);
     maps.event.removeListener(map, 'click', onClick);
     maps.event.removeListener(map, 'mousemove', onMouseMove);
+    maps.event.removeListener(map, 'mouseout', onMouseOut);
     maps.event.removeListener(map, 'dragstart', onDragStart);
     maps.event.removeListener(map, 'zoom_start', onZoomStart);
     maps.event.removeListener(map, 'zoom_changed', endZoom);
@@ -398,6 +471,15 @@ onBeforeUnmount(() => {
 <template>
   <div class="relative h-full min-h-0 w-full">
     <div ref="host" class="absolute inset-0" />
+    <p
+      v-if="hover"
+      class="border-line bg-paper pointer-events-none absolute z-10 max-w-56 -translate-x-1/2 rounded-md border px-2.5 py-1.5 shadow-sm"
+      :class="hover.y < 64 ? 'translate-y-3' : '-translate-y-full'"
+      :style="{ left: `${hover.x}px`, top: `${hover.y < 64 ? hover.y + 12 : hover.y - 16}px` }"
+    >
+      <span class="text-gold block text-[11px]">{{ hover.kind }}</span>
+      <span class="block truncate text-sm font-semibold">{{ hover.name }}</span>
+    </p>
     <p
       v-if="failed"
       class="text-muted absolute right-4 bottom-4 rounded-md bg-white px-3 py-2 text-xs shadow-sm"
