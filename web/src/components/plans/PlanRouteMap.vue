@@ -586,6 +586,22 @@ onBeforeUnmount(() => {
         </template>
       </div>
     </div>
+    <div
+      class="border-line pointer-events-none absolute bottom-4 left-4 z-10 flex items-center gap-3 rounded-md border bg-white/95 px-3 py-2 text-xs shadow-sm"
+    >
+      <span class="text-ink inline-flex items-center gap-1.5">
+        <span class="bg-ink h-2.5 w-2.5 rounded-full"></span>
+        {{ t('map.kindMuseum') }}
+      </span>
+      <span class="text-ink inline-flex items-center gap-1.5">
+        <span class="bg-site h-2.5 w-2.5 rounded-full"></span>
+        {{ t('map.kindSite') }}
+      </span>
+      <span class="text-ink inline-flex items-center gap-1.5">
+        <span class="border-ink w-4 border-t border-dashed"></span>
+        {{ t('plans.legendCourse') }}
+      </span>
+    </div>
     <p
       v-if="failed"
       class="text-muted absolute right-4 bottom-4 rounded-md bg-white px-3 py-2 text-xs shadow-sm"
