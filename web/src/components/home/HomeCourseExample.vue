@@ -1,18 +1,26 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue';
+import {
+  API_ROUTES,
+  DEFAULT_PAGE_SIZE,
+  type PlaceSearchResult,
+  type PlaceSummary,
+} from '@nest-vue/shared';
+import { computed, onMounted, ref, shallowRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink } from 'vue-router';
 
 import Skeleton from '@/components/Skeleton.vue';
-import { useMapPlaces } from '@/composables/useMapPlaces';
+import { apiFetch } from '@/composables/useApi';
 import {
   findHomeCoursePlace,
   homeCourseImage,
   type HomeCourseLookup,
+  uniqueHomeCourseLookups,
 } from '@/lib/homeCoursePlaces';
 
 const { t } = useI18n();
-const { places, pending, fetchAll } = useMapPlaces();
+const places = shallowRef<PlaceSummary[]>([]);
+const pending = ref(true);
 const broken = ref<Record<string, true>>({});
 
 const courseStops = [
@@ -65,8 +73,32 @@ const courseOthers = [
 }>;
 
 onMounted(() => {
-  void fetchAll();
+  void loadCoursePlaces();
 });
+
+async function loadCoursePlaces(): Promise<void> {
+  const lookups = uniqueHomeCourseLookups([
+    ...courseStops.map((stop) => stop.lookup),
+    ...courseOthers.map((item) => item.lookup),
+  ]);
+  const batches = await Promise.all(lookups.map((lookup) => searchCoursePlaces(lookup)));
+  places.value = batches.flat();
+  pending.value = false;
+}
+
+async function searchCoursePlaces(lookup: HomeCourseLookup): Promise<PlaceSummary[]> {
+  const params = new URLSearchParams({
+    kind: lookup.kind,
+    q: lookup.query,
+    size: String(DEFAULT_PAGE_SIZE),
+  });
+  try {
+    const data = await apiFetch<PlaceSearchResult>(`/${API_ROUTES.PLACES_SEARCH}?${params}`);
+    return data.ok ? data.items : [];
+  } catch {
+    return [];
+  }
+}
 
 const stops = computed(() =>
   courseStops.map((stop) => {

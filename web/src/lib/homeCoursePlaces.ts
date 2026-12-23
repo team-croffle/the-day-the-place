@@ -16,12 +16,15 @@ export function findHomeCoursePlace(
     return undefined;
   }
 
+  const named = places.filter((place) => place.kind === lookup.kind && place.name.includes(query));
+  const hinted = lookup.regionHint
+    ? named.filter((place) => place.address.includes(lookup.regionHint ?? ''))
+    : [];
+  const candidates = hinted.length > 0 ? hinted : named;
+
   let best: PlaceSummary | undefined;
   let bestScore = -1;
-  for (const place of places) {
-    if (place.kind !== lookup.kind || !place.name.includes(query)) {
-      continue;
-    }
+  for (const place of candidates) {
     const score = scorePlace(place, query, lookup.regionHint);
     if (score > bestScore) {
       best = place;
@@ -33,6 +36,21 @@ export function findHomeCoursePlace(
 
 export function homeCourseImage(place: PlaceSummary | undefined): string | undefined {
   return place ? placeListImage(place) : undefined;
+}
+
+/** 같은 이름·종류·지역은 한 번만 찾는다. */
+export function uniqueHomeCourseLookups(lookups: readonly HomeCourseLookup[]): HomeCourseLookup[] {
+  const seen = new Set<string>();
+  const unique: HomeCourseLookup[] = [];
+  for (const lookup of lookups) {
+    const key = `${lookup.kind}\0${lookup.query}\0${lookup.regionHint ?? ''}`;
+    if (seen.has(key)) {
+      continue;
+    }
+    seen.add(key);
+    unique.push(lookup);
+  }
+  return unique;
 }
 
 function scorePlace(place: PlaceSummary, query: string, regionHint?: string): number {
