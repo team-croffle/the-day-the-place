@@ -122,22 +122,25 @@ export class PlansService {
   async update(userId: string, id: string, input: SavePlanPayload): Promise<PlanDetail> {
     const saved = this.meta(input);
     const owned = await this.owned(userId, id);
-    const [row] = await this.db
-      .update(plans)
-      .set({
-        title: saved.title,
-        startsOn: saved.startsOn,
-        endsOn: saved.endsOn,
-        visibility: saved.visibility,
-        transport: saved.transport,
-        updatedAt: new Date(),
-      })
-      .where(and(eq(plans.id, id), eq(plans.userId, userId)))
-      .returning();
-    if (!row) throw new NotFoundException('Plan not found');
-    await this.db
-      .delete(planStops)
-      .where(and(eq(planStops.planId, id), notInArray(planStops.onDate, saved.days)));
+    const row = await this.db.transaction(async (tx) => {
+      const [updated] = await tx
+        .update(plans)
+        .set({
+          title: saved.title,
+          startsOn: saved.startsOn,
+          endsOn: saved.endsOn,
+          visibility: saved.visibility,
+          transport: saved.transport,
+          updatedAt: new Date(),
+        })
+        .where(and(eq(plans.id, id), eq(plans.userId, userId)))
+        .returning();
+      if (!updated) throw new NotFoundException('Plan not found');
+      await tx
+        .delete(planStops)
+        .where(and(eq(planStops.planId, id), notInArray(planStops.onDate, saved.days)));
+      return updated;
+    });
     return this.detail(row, owned.authorName, userId);
   }
 
