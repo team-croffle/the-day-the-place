@@ -106,6 +106,9 @@ pnpm --filter @nest-vue/server test:e2e   # e2e (test/**/*.e2e-spec.ts)
 | ------ | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | GET    | `/api/health`                                 | 헬스체크                                                                                  |
 | GET    | `/api/places/map?swLat=&swLng=&neLat=&neLng=` | 지도 bbox. KV의 전국 장소 목록을 자른다. 실패는 `tour.items: null`                        |
+| GET    | `/api/places/search`                          | 박물관·유적지 목록. KV 전국 목록을 거른다. 실패를 빈 페이지로 바꾸지 않는다               |
+| GET    | `/api/places/:source/:id`                     | 장소 상세. 저장된 값이 있으면 주고, 없으면 그때 Tour를 불러 KV에 넣는다                   |
+| GET    | `/api/places/:source/:id/hours`               | 저장된 상세의 이용시간만. Tour는 부르지 않는다. 상세가 없으면 `stored`는 false            |
 | GET    | `/api/users?page=&size=`                      | 사용자 목록. 관리자 세션 필요                                                             |
 | GET    | `/api/users/:id`                              | 단건 조회. 관리자 세션 필요                                                               |
 | POST   | `/api/users`                                  | 생성. 역할은 member. 관리자 세션 필요. 관리 화면은 쓰지 않고, 계정은 회원가입으로 만든다  |
@@ -116,13 +119,28 @@ pnpm --filter @nest-vue/server test:e2e   # e2e (test/**/*.e2e-spec.ts)
 | GET    | `/api/favorites`                              | 내가 관심등록한 장소. 이름과 종류. 회원 세션                                              |
 | PUT    | `/api/favorites`                              | 관심등록. 같은 장소면 이름과 종류만 다시 적는다. 회원 세션                                |
 | DELETE | `/api/favorites/:source/:placeId`             | 관심 해제. 회원 세션                                                                      |
-| GET    | `/api/exhibitions`                            | 전시 목록. 저장분과 전시정보(통합)을 합친다                                               |
+| GET    | `/api/exhibitions`                            | 전시 목록. KV의 특별전 목록을 읽는다. 키가 없으면 503                                     |
 | GET    | `/api/exhibitions/:id`                        | 전시 한 건                                                                                |
 | GET    | `/api/places/relics?q=&page=`                 | 기관을 모르는 소장품 이름 검색. 소장 기관을 같이 준다                                     |
 | GET    | `/api/places/relics/:relicId/image`           | 그 검색 결과의 이미지. 원천 주소는 주지 않는다                                            |
 | GET    | `/api/places/tour/:id/relics?page=&q=`        | 그 박물관의 e뮤지엄 소장품. 이름 검색과 페이지                                            |
 | GET    | `/api/places/tour/:id/relics/:relicId`        | 소장품 한 점. 시대·재질                                                                   |
 | GET    | `/api/places/tour/:id/relics/:relicId/image`  | 소장품 이미지. 원천 주소는 브라우저에 주지 않는다                                         |
+| GET    | `/api/plans/mine`                             | 내가 저장한 계획. 회원 세션                                                               |
+| GET    | `/api/plans/shared`                           | 공개 계획 목록. 로그인 없이 본다                                                          |
+| GET    | `/api/plans/:id`                              | 계획 한 건. 공개는 누구나, 비공개는 만든 사람만                                           |
+| GET    | `/api/plans/link/:token`                      | 링크 공개 계획. 토큰이 있을 때만                                                          |
+| POST   | `/api/plans`                                  | 계획 만들기. 회원 세션. 장소 표는 만들지 않는다                                           |
+| PATCH  | `/api/plans/:id`                              | 제목·날짜·공개·이동 수단 수정. 회원 세션                                                  |
+| PUT    | `/api/plans/:id/stops`                        | 날짜별 장소 순서 저장. 회원 세션                                                          |
+| DELETE | `/api/plans/:id`                              | 계획 삭제. 회원 세션                                                                      |
+| GET    | `/api/visits`                                 | 내가 도착한 장소. 회원 세션                                                               |
+| POST   | `/api/visits`                                 | 도착 인증. 회원 세션. 좌표는 저장하지 않는다                                              |
+| GET    | `/api/reviews?source=&placeId=&page=`         | 장소 후기. 누구나 5개씩 읽는다                                                            |
+| GET    | `/api/reviews/mine`                           | 내가 쓴 후기. 회원 세션                                                                   |
+| POST   | `/api/reviews`                                | 후기 작성. 회원 세션                                                                      |
+| PATCH  | `/api/reviews/:id`                            | 후기 수정. 본인만                                                                         |
+| DELETE | `/api/reviews/:id`                            | 후기 삭제. 본인만                                                                         |
 | GET    | `/api/collector/cursor`                       | 출처별 마지막 글 번호. 비밀 헤더 필요                                                     |
 | POST   | `/api/collector/ingest`                       | 전시 JSON 저장과 종료분 삭제. 비밀 헤더 필요                                              |
 

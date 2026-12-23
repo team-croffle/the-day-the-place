@@ -53,7 +53,7 @@ the-day-the-place/
 ├─ CLAUDE.md                @AGENTS.md. Claude Code가 매 세션에 읽는다
 ├─ .cursor/mcp.json         Eraser MCP. 로그인 전에는 그림을 만들지 못한다
 ├─ .husky/pre-commit        lint-staged 실행
-├─ docs/                    CODEMAP.md, ARCHITECTURE.ko.md, img/architecture PNG 3장
+├─ docs/                    CODEMAP.md, ARCHITECTURE.ko.md, img/architecture PNG 4장
 ├─ docker/                  Dockerfile + compose 2개
 ├─ shared/src/              constants/ types/ + index.ts 배럴
 ├─ server/src/              main.ts app.module.ts
@@ -352,7 +352,7 @@ DB에 남는 수집 결과는 추출된 전시 행과 출처별 마지막 글 �
 - `web/src/typed-router.d.ts`는 생성물이고 gitignore 대상이다. 없다고 만들지 않는다.
 - CI는 Python을 검사하지 않는다. collector를 건드리면 `pnpm lint:py`·`typecheck:py`·`test:py`를 직접 돌려야 한다.
 - 장소 `thumbnail`은 Tour `firstimage2`다. 목록·지도 카드는 `thumbnail`이 있으면 그 주소를 쓰고, 없으면 `image`로 돌아간다. 상세 큰 사진과 확대 보기는 `image`와 갤러리다. 히어로와 확대 보기 외의 목록 그림은 `loading="lazy"`다. KV 목록에 `thumbnail`이 없으면 다음 채우기 전까지 카드도 `image`를 쓴다.
-- `worker/index.mjs`는 응답 헤더만으로 담지 않는다. 지도·검색·특별전 목록과 상세·장소 상세·소장품 그림 GET만 60초 보관하고, 쿼리 순서는 한 키로 모은다. 후기, 관심 요약, 소장품 목록·상세는 빼 둔다. 200이 아니거나 Set-Cookie가 있으면 담지 않는다. 로컬 `pnpm dev`는 이 파일을 거치지 않는다.
+- `worker/index.mjs`는 응답 헤더만으로 담지 않는다. 지도·검색·특별전 목록과 상세·장소 상세·소장품 그림 GET만 60초 보관하고, 쿼리 순서는 한 키로 모은다. 이용시간, 후기, 관심 요약, 소장품 목록·상세는 빼 둔다. 200이 아니거나 Set-Cookie가 있으면 담지 않는다. 로컬 `pnpm dev`는 이 파일을 거치지 않는다.
 
 ## 테스트가 지키는 계약
 

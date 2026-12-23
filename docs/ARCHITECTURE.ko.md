@@ -1,36 +1,39 @@
 # 아키텍처
 
-화면은 Cloudflare Workers, API와 Postgres는 팀 서버의 Docker, 수집기는 Modal이다. 장소 목록과 특별전은 Cloudflare KV에 두고 화면은 그 값을 읽는다. 장소 상세는 처음 열 때 받아 KV에 넣는다. 소장품은 요청할 때 읽는다. 협회 글에서 만든 특별전만 DB에 남긴다. 전시정보(통합) 응답은 DB에 넣지 않는다.
+화면은 Cloudflare Workers, API와 Postgres는 팀 서버의 Docker, 수집기는 Modal이다. 장소 목록과 특별전은 Cloudflare KV에 두고 화면은 그 값을 읽는다. 장소 상세는 처음 열 때 받아 KV에 넣는다. 계획 화면의 이용시간은 저장된 상세만 읽는다. 소장품은 요청할 때 읽는다. 협회 글에서 만든 특별전만 DB에 남긴다. 전시정보(통합) 응답은 DB에 넣지 않는다. 여행 계획은 회원 데이터로 Postgres에 둔다. 장소 표는 만들지 않는다.
 
 ## 시스템
 
-![시스템 개요](./img/architecture/01-system-overview.jpg)
+![시스템 개요](./img/architecture/01-system-overview.png)
 
-| 구성 요소     | 실행 형태                                                       | 하는 일                                                                                 |
-| ------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| **web**       | Cloudflare Workers `dayplace`. `https://dayplace.croffledev.kr` | 지도, 박물관, 유적지, 특별전, 소장품                                                    |
-| **server**    | 팀 서버 Docker. Nest                                            | `/api`. 목록과 특별전은 KV. 상세는 열 때 받아 KV에 넣는다. 소장품은 e뮤지엄을 대신 호출 |
-| **Postgres**  | 같은 compose. 포트는 망 안에만                                  | `exhibitions`, `collect_cursors`, `users`, `favorites`, 하루 Tour 호출 수와 갱신 잠금   |
-| **KV**        | 팀 Cloudflare 계정. 서버가 REST API로 읽고 쓴다                 | 전국 장소, 특별전, 전시정보(통합)에서 걸러 낸 목록, 연 장소 상세                        |
-| **collector** | Modal. 매일 03:00 Asia/Seoul                                    | 협회 글에서 전시를 골라 JSON을 서버에 보냄                                              |
+| 구성 요소          | 실행 형태                                                       | 하는 일                                                                                               |
+| ------------------ | --------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| **web**            | Cloudflare Workers `dayplace`. `https://dayplace.croffledev.kr` | 지도, 박물관, 유적지, 특별전, 여행 계획, 로그인, 관심등록, 도착, 후기                                 |
+| **server**         | 팀 서버 Docker. Nest                                            | `/api`. 목록과 특별전은 KV. 상세는 열 때 받아 KV에 넣는다. 이용시간은 저장된 상세만. 소장품은 e뮤지엄 |
+| **catalog-worker** | 같은 compose, API와 같은 이미지                                 | 서울 04:00에 전국 장소와 특별전을 KV에 넣는다. 로그인 모듈은 띄우지 않는다                            |
+| **Postgres**       | 같은 compose. 포트는 망 안에만                                  | `users`, `favorites`, `plans`, `visits`, `reviews`, `exhibitions`, 수집 커서, 하루 Tour 호출 수       |
+| **KV**             | 팀 Cloudflare 계정. 서버가 REST API로 읽고 쓴다                 | 전국 장소, 특별전, 전시정보(통합)에서 걸러 낸 목록, 연 장소 상세                                      |
+| **collector**      | Modal. 매일 03:00 Asia/Seoul                                    | 협회 글에서 전시를 골라 JSON을 서버에 보냄                                                            |
 
-브라우저는 `https://dayplace.croffledev.kr`의 `/api`로 요청하고, Cloudflare의 `worker/index.mjs`가 `https://api.dayplace.croffledev.kr`로 넘긴다. 지도, 검색, 특별전 목록·상세, 장소 상세, 소장품 그림만 같은 주소를 60초 보관한다. 후기와 관심 요약은 담지 않는다. Modal은 그 API 호스트를 직접 호출한다. Postgres `5432`는 인터넷에 열지 않는다.
+브라우저는 `https://dayplace.croffledev.kr`의 `/api`로 요청하고, Cloudflare의 `worker/index.mjs`가 `https://api.dayplace.croffledev.kr`로 넘긴다. 지도, 검색, 특별전 목록·상세, 장소 상세, 소장품 그림만 같은 주소를 60초 보관한다. 이용시간, 후기, 관심 요약은 담지 않는다. Modal은 그 API 호스트를 직접 호출한다. Postgres `5432`는 인터넷에 열지 않는다.
 
 ## 전시가 화면에 나오기까지
 
 ![전시 조회](./img/architecture/02-exhibition-read.png)
 
 1. 화면이 `GET /api/exhibitions`를 호출한다.
-2. Nest가 KV의 특별전 목록을 읽는다. 없으면 503이고, 그 요청이 전시정보(통합)을 부르지 않는다. 목록과 특별전은 10분 메모리에 둔다. KV 읽기가 실패하면 그 메모리 값을 계속 쓴다.
+2. Nest가 KV의 특별전 목록을 읽는다. 없으면 503이고, 그 요청이 전시정보(통합)을 부르지 않는다. 목록과 특별전은 10분 메모리에 둔다. KV 읽기가 실패하면 그 메모리 값을 계속 쓴다. 메인은 이 실패를 빈 전시 목록으로 바꾸지 않는다.
 3. 종료된 행과 박물관·기념관·전시관이 아닌 기관을 뺀다. 예정·진행은 시작일과 오늘로 다시 계산한다. 지역은 갱신 때 붙여 둔 주소로 거른다.
 
 그 목록은 상주 작업자가 만든다. 작업자는 서울 04:00에 채우고, 마지막 성공이 없거나 하루보다 오래면 바로 채운다. 목록이 있는지는 Postgres의 마지막 성공 시각으로 본다. 목록 조회는 한 번에 하나씩 보내고, 하나라도 실패하면 어제 목록을 유지한다. 목록 다시 받기는 하루 3번까지다. 그 프로세스는 로그인 모듈을 부르지 않는다. Postgres 수집 행과 전시정보(통합)에서 걸러 낸 목록을 합치고, 전국 Tour 장소로 지역을 붙인 뒤 KV에 넣는다. 전시정보(통합)이 실패하면 어제 특별전 키를 유지한다. 전시정보(통합) 응답 자체는 DB에 넣지 않는다. 수집이 끝나면 API는 잠금이 풀릴 때까지 기다린 뒤, 저장해 둔 문화 목록과 장소 목록으로 특별전만 다시 합친다.
 
-장소 핀은 `GET /api/places/map`이 KV의 전국 장소 목록을 읽는다. 장소 표는 없다. 장소 상세는 저장된 `catalog:place:tour:{id}`가 있으면 바로 주고, 없으면 그때 Tour를 불러 저장한다. 상세는 60일 뒤 지워지고, 저장한 지 30일이 지났거나 목록의 수정 시각이 더 새로우면 뒤에서 다시 받는다. 갱신은 목록 몫을 빼고 300번 이상 남았을 때만 한다.
+장소 핀은 `GET /api/places/map`이 KV의 전국 장소 목록을 읽는다. 장소 표는 없다. 장소 상세는 저장된 `catalog:place:tour:{id}`가 있으면 바로 주고, 없으면 그때 Tour를 불러 저장한다. KV에서 읽은 상세는 5분 메모리에 둔다. 없는 키는 기억하지 않는다. 상세는 60일 뒤 지워지고, 저장한 지 30일이 지났거나 목록의 수정 시각이 더 새로우면 뒤에서 다시 받는다. 갱신은 목록 몫을 빼고 300번 이상 남았을 때만 한다.
+
+계획 화면은 `GET /api/places/:source/:id/hours`로 이용시간만 묻는다. 저장된 상세가 있으면 그 시간을 주고, 없으면 `stored`가 false다. 읽었는데 시간이 없으면 `hours`는 null이다. 이 요청은 Tour를 부르지 않는다. `/hours`는 Cloudflare 60초 보관에 넣지 않는다. 상세를 연 뒤에도 아직 안 읽음이 남을 수 있어서다.
 
 ## 수집
 
-![수집](./img/architecture/03-collect.jpg)
+![수집](./img/architecture/03-collect.png)
 
 출처는 둘이다.
 
@@ -50,6 +53,14 @@
 
 수집기는 Postgres에 직접 쓰지 않는다. 서버에 보내는 값은 추출된 전시와 출처별 글 번호다. 글 원문과 HTML은 넣지 않는다. `DRY_RUN=true`는 서버를 부르지 않는다.
 
+## 여행 계획
+
+![여행 계획과 이용시간](./img/architecture/04-plans-hours.png)
+
+회원은 `/plans`에서 계획을 저장한다. 날짜는 1–14일이고, 하루에 박물관·유적지를 12곳까지 담는다. 저장할 때 Nest가 KV 전국 목록에서 장소를 찾아 이름·종류·좌표·그림 주소를 복사한다. 목록이 없으면 503이다. 장소 표는 만들지 않는다. 이동 수단은 자동차·대중교통·도보다.
+
+공개는 비공개·링크·공개다. 공개 목록은 로그인 없이 읽고, 링크는 토큰이 있을 때만 읽는다. `/plans/new`와 편집 화면은 고른 날의 장소를 번호 순으로 잇는 경로 지도를 둔다. 길찾기는 외부 앱이다. 이용시간은 저장된 상세만 읽고, 아직 안 읽은 것과 없는 것을 가른다.
+
 ## 관리
 
 관리자만 `/admin`을 연다. 회원 목록에서 이름과 역할을 고친다. 다른 회원은 지울 수 있다. 자기 역할과 자기 계정은 바꾸거나 지우지 않고, 관리자가 한 명뿐이면 그 역할을 내리지 않는다. 가입은 회원가입으로만 하고, 처음 역할은 member다. 첫 관리자는 데이터베이스에서 역할을 바꾼다.
@@ -64,22 +75,26 @@
 
 `GET /api/favorites`는 그 회원이 관심등록한 목록이다. `/me`의 관심등록 탭이 이 목록으로 상세에 연결한다.
 
+## 도착과 후기
+
+도착 인증은 지도에서 고른 장소 칸에 있다. 서버가 Tour 좌표로 200m·오차 200m를 확인하고, 같은 장소는 24시간 뒤 다시 남긴다. 좌표는 저장하지 않는다. 후기는 누구나 읽는다. 쓰기는 회원만 한다. 별점은 1–5이고 그 전체 평균이 평점이다. 목록은 5개씩 넘긴다. 답글과 사진은 없다.
+
 ## 소장품
 
 지도의 장소 검색은 박물관·유적지만 거른다. 소장품은 그 아래 별도 칸에서 `GET /api/places/relics?q=&page=`로 기관을 지정하지 않고 이름만 묻는다. 등록명 안에 그 글자가 연속으로 있으면 찾는다. 결과에는 소장 기관 이름이 있다. 박물관 상세는 `GET /api/places/tour/:id/relics?page=&q=`를 호출한다. Nest가 장소 이름을 e뮤지엄 기관 코드와 맞춘 뒤 [소장품 API](https://www.data.go.kr/data/15159017/openapi.do)에서 그 기관의 목록을 페이지로 읽는다. `q`가 있으면 그 이름을 같이 묻는다. 페이지 번호가 마지막을 넘으면 마지막 페이지를 준다. 응답에는 그 페이지와 전체 건수가 있다. 협력 박물관이 아니면 빈 목록이다. 이름은 공백을 맞춘 뒤 같은 이름만 붙인다. 기관 코드와 연 페이지는 메모리에 하루 둔다. 한 점을 열 때만 상세를 부른다. 화면에는 이름, 시대, 재질, 큰 썸네일을 둔다. 이 결과는 DB에 넣지 않는다.
 
 ## 배포
 
-| 자리       | 무엇을 올리나                                                                                                                                                                    |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Cloudflare | Worker `dayplace`. 정적 파일은 `web/dist`. 빌드 때 `VITE_KAKAO_MAP_KEY`. `VITE_API_BASE_URL`은 `/api`                                                                            |
-| 팀 서버    | `docker/docker-compose.yaml`. 이미지 `ghcr.io/team-croffle/dayplace`. `CORS_ORIGIN`은 `https://dayplace.croffledev.kr`. `BETTER_AUTH_URL`은 `https://api.dayplace.croffledev.kr` |
-| Modal      | `collector/modal_app.py`. 시크릿 `geunal-collector`. `modal deploy` 전에는 새벽 실행이 등록되지 않는다                                                                           |
+| 자리       | 무엇을 올리나                                                                                                                                                                                                                 |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Cloudflare | Worker `dayplace`. 정적 파일은 `web/dist`. 빌드 때 `VITE_KAKAO_MAP_KEY`. `VITE_API_BASE_URL`은 `/api`                                                                                                                         |
+| 팀 서버    | `docker/docker-compose.yaml`. 이미지 `ghcr.io/team-croffle/dayplace`. API와 `catalog-worker`가 같은 이미지를 쓴다. `CORS_ORIGIN`은 `https://dayplace.croffledev.kr`. `BETTER_AUTH_URL`은 `https://api.dayplace.croffledev.kr` |
+| Modal      | `collector/modal_app.py`. 시크릿 `geunal-collector`. `modal deploy` 전에는 새벽 실행이 등록되지 않는다                                                                                                                        |
 
-서버 환경에 `TOUR_API_KEY`, `CULTURE_API_KEY`, `EMUSEUM_SERVICE_KEY`, `COLLECTOR_INGEST_SECRET`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_KV_NAMESPACE_ID`, `CLOUDFLARE_KV_API_TOKEN`이 있어야 한다. 수집 비밀은 Modal과 같은 값이고, 비어 있으면 수집 API는 거절한다. `DATABASE_URL`은 compose가 망 안의 `postgres:5432`로 만든다.
+서버 환경에 `TOUR_API_KEY`, `CULTURE_API_KEY`, `EMUSEUM_SERVICE_KEY`, `COLLECTOR_INGEST_SECRET`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_KV_NAMESPACE_ID`, `CLOUDFLARE_KV_API_TOKEN`이 있어야 한다. 네임스페이스 ID는 32자리 hex다. 수집 비밀은 Modal과 같은 값이고, 비어 있으면 수집 API는 거절한다. `DATABASE_URL`은 compose가 망 안의 `postgres:5432`로 만든다.
 
 표는 Drizzle 마이그레이션이 만든다. 수집 커서는 출처별 마지막 글 번호다.
 
 ## 아직 없는 것
 
-지도는 내 위치를 따라가지 않는다. 화면이 열려 있는 동안 빨간 점이 보이고, 내 위치 버튼을 누를 때만 그 좌표로 옮긴다. 수집 시각을 바꾸는 화면은 없다. 크론은 매일 03:00으로 고정이다. 관리 화면은 수집 상태를 보여 주기만 하고, 커서를 바꾸거나 수집을 실행하지 않는다.
+지도는 내 위치를 따라가지 않는다. 화면이 열려 있는 동안 빨간 점이 보이고, 내 위치 버튼을 누를 때만 그 좌표로 옮긴다. 수집 시각을 바꾸는 화면은 없다. 크론은 매일 03:00으로 고정이다. 관리 화면은 수집 상태를 보여 주기만 하고, 커서를 바꾸거나 수집을 실행하지 않는다. 관심 장소의 새 특별전 알림은 아직 없다. 메인 추천 유적지와 시대별 탐방은 자리만 있다.
