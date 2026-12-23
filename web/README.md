@@ -41,8 +41,12 @@ VITE_KAKAO_MAP_KEY=
 - `src/routes/museums/index.vue` → `/museums`
 - `src/routes/sites/index.vue` → `/sites`
 - `src/routes/exhibitions/index.vue` → `/exhibitions`
+- `src/routes/plans/index.vue` → `/plans`. 내 계획과 공개 코스
+- `src/routes/plans/new.vue` → `/plans/new`. 새 계획
+- `src/routes/plans/[id].vue` → `/plans/:id`. 계획 편집과 읽기
+- `src/routes/plans/link/[token].vue` → `/plans/link/:token`. 링크 공개
 - `src/routes/login.vue` → `/login`, `src/routes/signup.vue` → `/signup`
-- `src/routes/me.vue` → `/me`. 관심등록한 장소 목록
+- `src/routes/me.vue` → `/me`. 여행 계획, 방문, 관심등록, 알림 탭
 - `src/routes/admin.vue` → `/admin`. 관리자만. 회원 역할과 수집 상태
 - `src/routes/forgot-password/index.vue` → `/forgot-password`
 - `src/routes/reset-password/index.vue` → `/reset-password`
