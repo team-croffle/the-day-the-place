@@ -71,6 +71,7 @@ const transportOptions = [
 ] as const;
 const titleEditing = ref(false);
 const hoursByPlace = ref<Record<string, PlaceHours>>({});
+const hoursFailed = ref<Record<string, true>>({});
 let hoursTicket = 0;
 const preview = ref<PlanPreview | null>(null);
 const saving = ref(false);
@@ -131,6 +132,7 @@ const previewInDay = computed(() => {
 });
 const previewHours = computed(() => {
   if (!preview.value) return '';
+  if (hoursFailed.value[previewKey.value]) return t('plans.hoursFailed');
   const stored = hoursByPlace.value[previewKey.value];
   if (stored === undefined) return t('plans.hoursLoading');
   if (!stored.stored) return t('plans.hoursUnread');
@@ -241,6 +243,11 @@ function onView(box: PlanMapBox): void {
 async function ensureHours(source: string, placeId: string): Promise<void> {
   const key = `${source}:${placeId}`;
   if (key in hoursByPlace.value) return;
+  if (hoursFailed.value[key]) {
+    const nextFailed = { ...hoursFailed.value };
+    delete nextFailed[key];
+    hoursFailed.value = nextFailed;
+  }
   try {
     const stored = await apiFetch<PlaceHours>(`/${API_ROUTES.PLACES}/${source}/${placeId}/hours`);
     hoursByPlace.value = {
@@ -248,7 +255,7 @@ async function ensureHours(source: string, placeId: string): Promise<void> {
       [key]: stored,
     };
   } catch {
-    hoursByPlace.value = { ...hoursByPlace.value, [key]: { hours: null, stored: true } };
+    hoursFailed.value = { ...hoursFailed.value, [key]: true };
   }
 }
 
