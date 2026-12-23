@@ -10,6 +10,7 @@ export interface CatalogKeyValue {
 }
 
 const API = 'https://api.cloudflare.com/client/v4';
+const NAMESPACE_ID = /^[0-9a-f]{32}$/i;
 
 /** 서버가 Cloudflare KV REST API로 카탈로그 값을 읽고 쓴다. */
 export class CloudflareCatalogKv implements CatalogKeyValue {
@@ -66,6 +67,9 @@ export function requireCatalogKv(config: {
   const apiToken = config.apiToken?.trim() ?? '';
   if (!accountId || !namespaceId || !apiToken) {
     throw new Error('CLOUDFLARE_KV is required');
+  }
+  if (!NAMESPACE_ID.test(namespaceId)) {
+    throw new Error('CLOUDFLARE_KV_NAMESPACE_ID must be 32 hex characters');
   }
   return { accountId, namespaceId, apiToken };
 }
