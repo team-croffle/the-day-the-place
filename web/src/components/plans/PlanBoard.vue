@@ -62,6 +62,12 @@ const kindOptions = [
   { id: 'museum', label: 'map.kindMuseum' },
   { id: 'site', label: 'map.kindSite' },
 ] as const;
+const transport = ref<'car' | 'transit' | 'walk'>('car');
+const transportOptions = [
+  { id: 'car', label: 'plans.transportCar' },
+  { id: 'transit', label: 'plans.transportTransit' },
+  { id: 'walk', label: 'plans.transportWalk' },
+] as const;
 const titleEditing = ref(false);
 const hoursByPlace = ref<Record<string, string | null>>({});
 let hoursTicket = 0;
@@ -426,10 +432,21 @@ async function copyShare(): Promise<void> {
       >
         <RouterLink
           to="/plans"
-          class="text-ink hover:text-bronze inline-flex min-h-10 items-center gap-1 text-sm font-medium"
+          class="border-line text-ink hover:bg-cream grid h-9 w-9 shrink-0 place-items-center rounded-full border"
+          :aria-label="t('plans.leave')"
         >
-          <span class="text-2xl leading-none" aria-hidden="true">‹</span>
-          {{ t('plans.leave') }}
+          <svg
+            class="h-5 w-5"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M15 5l-7 7 7 7" />
+          </svg>
         </RouterLink>
         <h1 v-if="!editable || !titleEditing" class="min-w-0 truncate text-xl font-semibold">
           {{ editable ? title : plan.title }}
@@ -445,16 +462,31 @@ async function copyShare(): Promise<void> {
         <button
           v-if="editable"
           type="button"
-          class="text-muted hover:text-ink text-sm"
+          class="text-muted hover:text-ink grid h-8 w-8 shrink-0 place-items-center"
           :aria-label="t('plans.editTitle')"
           @click="titleEditing = !titleEditing"
         >
-          {{ t('plans.editTitle') }}
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            aria-hidden="true"
+          >
+            <path d="M4 20h4l10.5-10.5-4-4L4 16v4z" />
+            <path d="M13 7l4 4" />
+          </svg>
         </button>
         <p v-if="!editable" class="text-muted text-xs">{{ plan.authorName }}</p>
         <span v-if="message" class="text-muted text-xs">{{ message }}</span>
 
-        <div v-if="editable" class="ml-auto flex shrink-0 flex-nowrap items-center gap-2">
+        <div
+          v-if="editable"
+          class="ml-auto flex min-w-0 flex-wrap items-center justify-end gap-2 lg:flex-nowrap"
+        >
           <label
             class="border-line inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-sm"
           >
@@ -495,11 +527,24 @@ async function copyShare(): Promise<void> {
           </button>
           <button
             type="button"
-            class="text-muted hover:text-ink px-2 py-1.5 text-sm"
+            class="grid h-9 w-9 place-items-center rounded-md text-red-700 hover:bg-red-50 hover:text-red-800"
             :aria-label="t('plans.delete')"
             @click="removePlan"
           >
-            {{ t('plans.delete') }}
+            <svg
+              class="h-5 w-5"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 7h14" />
+              <path d="M10 7V5h4v2" />
+              <path d="M8 7l1 13h6l1-13" />
+            </svg>
           </button>
           <button
             type="button"
@@ -625,6 +670,54 @@ async function copyShare(): Promise<void> {
               </div>
             </li>
           </ol>
+
+          <div class="mt-5">
+            <h3 class="text-sm font-semibold">{{ t('plans.transport') }}</h3>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button
+                v-for="mode in transportOptions"
+                :key="mode.id"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm"
+                :class="transport === mode.id ? 'bg-ink text-paper' : 'border-line border bg-white'"
+                :aria-pressed="transport === mode.id"
+                @click="transport = mode.id"
+              >
+                <svg
+                  class="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <template v-if="mode.id === 'car'">
+                    <path d="M5 16h14v3H5z" />
+                    <path d="M6 16l1.5-6h9L18 16" />
+                    <circle cx="8" cy="19" r="1.2" />
+                    <circle cx="16" cy="19" r="1.2" />
+                  </template>
+                  <template v-else-if="mode.id === 'transit'">
+                    <rect x="6" y="4" width="12" height="13" rx="2" />
+                    <path d="M6 11h12" />
+                    <path d="M9 20l1.5-3" />
+                    <path d="M15 20l-1.5-3" />
+                    <circle cx="9" cy="14.5" r="0.8" />
+                    <circle cx="15" cy="14.5" r="0.8" />
+                  </template>
+                  <template v-else>
+                    <circle cx="13" cy="5" r="1.6" />
+                    <path d="M10 21l2-6 3 2 2 4" />
+                    <path d="M8 12l4-1 3 3" />
+                    <path d="M12 11l-1 4" />
+                  </template>
+                </svg>
+                {{ t(mode.label) }}
+              </button>
+            </div>
+          </div>
 
           <div v-if="editable" class="mt-6">
             <h3 class="text-sm font-semibold">{{ t('plans.nearby') }}</h3>
