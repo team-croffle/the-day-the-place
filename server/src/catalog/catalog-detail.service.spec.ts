@@ -6,12 +6,16 @@ import { CatalogStore } from './catalog.store';
 
 class MemoryKv implements CatalogKeyValue {
   readonly values = new Map<string, string>();
+  failSet = false;
 
   async get(key: string): Promise<string | null> {
     return this.values.get(key) ?? null;
   }
 
   async set(key: string, value: string): Promise<void> {
+    if (this.failSet) {
+      throw new Error('KV set failed');
+    }
     this.values.set(key, value);
   }
 }
@@ -65,6 +69,15 @@ describe('CatalogDetailService', () => {
     const { service, store, tour } = await setup();
     tour.getByContentId.mockRejectedValue(new Error('TourAPI 500'));
     await expect(service.read(summary.id)).resolves.toMatchObject({ id: summary.id, summary: '' });
+    await expect(store.placeDetail(summary.id)).resolves.toBeNull();
+  });
+
+  it('상세를 받은 뒤 저장만 실패해도 받은 상세를 준다', async () => {
+    const { service, store, tour, kv } = await setup();
+    tour.getByContentId.mockResolvedValue({ ...detail });
+    kv.failSet = true;
+    await expect(service.read(summary.id)).resolves.toMatchObject({ description: '상세' });
+    kv.failSet = false;
     await expect(store.placeDetail(summary.id)).resolves.toBeNull();
   });
 
@@ -124,8 +137,10 @@ async function setup(remaining = 900): Promise<{
   service: CatalogDetailService;
   store: CatalogStore;
   tour: { getByContentId: jest.Mock };
+  kv: MemoryKv;
 }> {
-  const store = new CatalogStore(new MemoryKv());
+  const kv = new MemoryKv();
+  const store = new CatalogStore(kv);
   await store.replacePlaces({
     places: [summary],
     modified: { [summary.id]: '20261201000000' },
@@ -137,7 +152,7 @@ async function setup(remaining = 900): Promise<{
     stopToday: jest.fn(),
   };
   const service = new CatalogDetailService(store, tour, heritage, quota);
-  return { service, store, tour };
+  return { service, store, tour, kv };
 }
 
 async function waitFor(ready: () => Promise<boolean>, attempt = 0): Promise<void> {

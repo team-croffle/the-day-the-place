@@ -150,14 +150,18 @@ export class CatalogDetailService {
         warn(`국가유산 조회 실패 ${summary.id}: ${messageOf(error)}`);
         detail.designations = null;
       }
-      const list = await this.catalog.placeList();
-      await this.catalog.putPlaceDetail({
-        detail,
-        savedAt: new Date().toISOString(),
-        modifiedtime: list.modified[summary.id] ?? null,
-        heritageAt,
-      });
-      this.failedUntil.delete(summary.id);
+      try {
+        const list = await this.catalog.placeList();
+        await this.catalog.putPlaceDetail({
+          detail,
+          savedAt: new Date().toISOString(),
+          modifiedtime: list.modified[summary.id] ?? null,
+          heritageAt,
+        });
+        this.failedUntil.delete(summary.id);
+      } catch (error) {
+        warn(`상세 저장 실패 ${summary.id}: ${messageOf(error)}`);
+      }
       return detail;
     } catch (error) {
       if (isTourDailyLimited(error)) {
