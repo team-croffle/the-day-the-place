@@ -448,17 +448,6 @@ async function copyShare(): Promise<void> {
             <path d="M15 5l-7 7 7 7" />
           </svg>
         </RouterLink>
-        <h1 v-if="!editable || !titleEditing" class="min-w-0 truncate text-xl font-semibold">
-          {{ editable ? title : plan.title }}
-        </h1>
-        <input
-          v-else
-          v-model="title"
-          class="border-line min-w-40 flex-1 rounded-md border px-3 py-1.5 text-lg font-semibold"
-          :aria-label="t('plans.title')"
-          maxlength="80"
-          @keydown.enter="titleEditing = false"
-        />
         <button
           v-if="editable"
           type="button"
@@ -480,6 +469,17 @@ async function copyShare(): Promise<void> {
             <path d="M13 7l4 4" />
           </svg>
         </button>
+        <h1 v-if="!editable || !titleEditing" class="min-w-0 truncate text-xl font-semibold">
+          {{ editable ? title : plan.title }}
+        </h1>
+        <input
+          v-else
+          v-model="title"
+          class="border-line min-w-40 flex-1 rounded-md border px-3 py-1.5 text-lg font-semibold"
+          :aria-label="t('plans.title')"
+          maxlength="80"
+          @keydown.enter="titleEditing = false"
+        />
         <p v-if="!editable" class="text-muted text-xs">{{ plan.authorName }}</p>
         <span v-if="message" class="text-muted text-xs">{{ message }}</span>
 
