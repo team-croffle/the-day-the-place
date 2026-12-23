@@ -18,14 +18,14 @@ export class HealthService {
 
   async check(): Promise<HealthCheck> {
     const database = await this.checkDatabase();
-    const redis = this.checkCatalog();
+    const catalog = this.checkCatalog();
 
     return {
-      status: overallHealth(database, redis),
+      status: overallHealth(database, catalog),
       uptime: Math.floor(process.uptime()),
       timestamp: new Date().toISOString(),
       database,
-      redis,
+      catalog,
     };
   }
 
@@ -39,7 +39,7 @@ export class HealthService {
     }
   }
 
-  /** 응답 칸 이름은 그대로 두고, KV를 직접 부르지 않고 마지막 읽기 결과만 본다. */
+  /** KV를 직접 부르지 않고 마지막 읽기 결과만 본다. */
   private checkCatalog(): HealthStatus {
     if (!this.catalog) {
       return 'ok';
