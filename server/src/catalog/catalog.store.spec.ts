@@ -6,8 +6,10 @@ class MemoryKv implements CatalogKeyValue {
   readonly values = new Map<string, string>();
   readonly ttls = new Map<string, number | undefined>();
   failGet = false;
+  gets = 0;
 
   async get(key: string): Promise<string | null> {
+    this.gets += 1;
     if (this.failGet) {
       throw new Error('down');
     }
@@ -60,6 +62,46 @@ describe('CatalogStore', () => {
     });
     expect(kv.ttls.get('catalog:place:tour:129703')).toBe(DETAIL_TTL_SECONDS);
     await expect(store.placeDetail('129703')).resolves.toMatchObject({ id: '129703' });
+  });
+
+  it('KV에서 읽은 상세는 다시 읽지 않는다', async () => {
+    const kv = new MemoryKv();
+    kv.values.set(
+      'catalog:place:tour:129703',
+      JSON.stringify({
+        detail: place,
+        savedAt: '2026-12-23T00:00:00.000Z',
+        modifiedtime: '20261201000000',
+        heritageAt: '2026-12-23T00:00:00.000Z',
+      }),
+    );
+    const store = new CatalogStore(kv);
+    await expect(store.placeDetailRecord('129703')).resolves.toMatchObject({
+      detail: { id: '129703' },
+    });
+    const afterFirst = kv.gets;
+    await expect(store.placeDetailRecord('129703')).resolves.toMatchObject({
+      detail: { id: '129703' },
+    });
+    expect(kv.gets).toBe(afterFirst);
+  });
+
+  it('없는 상세 키는 기억하지 않는다', async () => {
+    const kv = new MemoryKv();
+    const store = new CatalogStore(kv);
+    await expect(store.placeDetailRecord('129703')).resolves.toBeNull();
+    kv.values.set(
+      'catalog:place:tour:129703',
+      JSON.stringify({
+        detail: place,
+        savedAt: '2026-12-23T00:00:00.000Z',
+        modifiedtime: '20261201000000',
+        heritageAt: '2026-12-23T00:00:00.000Z',
+      }),
+    );
+    await expect(store.placeDetailRecord('129703')).resolves.toMatchObject({
+      detail: { id: '129703' },
+    });
   });
 
   it('예전 배열 목록도 읽는다', async () => {
