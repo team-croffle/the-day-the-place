@@ -13,7 +13,7 @@ pnpm --filter @nest-vue/server build   # 프로덕션 빌드
 pnpm --filter @nest-vue/server start   # 빌드 결과 실행
 ```
 
-Postgres와 Redis는 `docker/docker-compose.dev.yaml` 로 띄우는 것을 권장한다.
+Postgres는 `docker/docker-compose.dev.yaml` 로 띄우는 것을 권장한다.
 
 ```bash
 pnpm docker:dev
@@ -23,25 +23,27 @@ pnpm docker:dev
 
 `server/.env` 를 직접 만들고 아래 값을 채운다. 예시 파일은 없다.
 
-| 변수                      | 필수 | 기본값                                        | 설명                                                                                                                     |
-| ------------------------- | ---- | --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| `DATABASE_URL`            | O    | -                                             | `postgresql://user:pass@host:5432/db`                                                                                    |
-| `REDIS_URL`               | O    | -                                             | 장소·특별전 카탈로그. 예: `redis://localhost:6379`. 값이 없으면 서버가 켜지지 않는다. 연결이 실패하면 켜진 뒤 재연결한다 |
-| `PORT`                    | X    | `3000`                                        | HTTP 포트                                                                                                                |
-| `CORS_ORIGIN`             | X    | `*`                                           | 허용 오리진. 운영은 `https://dayplace.croffledev.kr`                                                                     |
-| `DATABASE_POOL_MAX`       | X    | `10`                                          | pg 커넥션 풀 최대 크기                                                                                                   |
-| `NODE_ENV`                | X    | -                                             | `development` / `production`                                                                                             |
-| `TOUR_API_KEY`            | O    | -                                             | 한국관광공사 TourAPI (v0.1)                                                                                              |
-| `TOUR_API_BASE_URL`       | X    | `https://apis.data.go.kr/B551011/KorService2` | TourAPI 베이스 URL                                                                                                       |
-| `HERITAGE_API_BASE_URL`   | X    | -                                             | 국가유산청 API 베이스 (v0.2 상세)                                                                                        |
-| `HERITAGE_API_KEY`        | X    | -                                             | 국가유산청이 키를 요구하면 추가                                                                                          |
-| `CULTURE_API_KEY`         | 전시 | -                                             | 전시정보(통합). 갱신 명령이 읽고 Redis에 넣는다. 화면 요청은 부르지 않는다                                               |
-| `EMUSEUM_SERVICE_KEY`     | 소장 | -                                             | e뮤지엄 소장품. 박물관 상세가 요청할 때 읽는다                                                                           |
-| `COLLECTOR_INGEST_SECRET` | 수집 | -                                             | 수집 API 비밀. 비어 있으면 거절한다                                                                                      |
-| `BETTER_AUTH_SECRET`      | O    | -                                             | 세션 서명 비밀. 없으면 서버가 뜨지 않는다                                                                                |
-| `BETTER_AUTH_URL`         | X    | `http://localhost:3000`                       | 인증 메일 링크의 API 주소. 운영은 `https://api.dayplace.croffledev.kr`                                                   |
-| `RESEND_API_KEY`          | O    | -                                             | 인증·재설정 메일. 없으면 서버가 뜨지 않는다                                                                              |
-| `RESEND_FROM`             | X    | `onboarding@resend.dev`                       | 보내는 주소. 도메인 인증 전에는 시험 발송만 된다                                                                         |
+| 변수                         | 필수 | 기본값                                        | 설명                                                                    |
+| ---------------------------- | ---- | --------------------------------------------- | ----------------------------------------------------------------------- |
+| `DATABASE_URL`               | O    | -                                             | `postgresql://user:pass@host:5432/db`                                   |
+| `CLOUDFLARE_ACCOUNT_ID`      | O    | -                                             | 카탈로그 KV가 있는 Cloudflare 계정. 값이 없으면 서버가 켜지지 않는다    |
+| `CLOUDFLARE_KV_NAMESPACE_ID` | O    | -                                             | 카탈로그 KV 네임스페이스. 운영과 로컬은 다른 네임스페이스를 쓴다        |
+| `CLOUDFLARE_KV_API_TOKEN`    | O    | -                                             | KV를 읽고 쓰는 토큰. 커밋하지 않는다                                    |
+| `PORT`                       | X    | `3000`                                        | HTTP 포트                                                               |
+| `CORS_ORIGIN`                | X    | `*`                                           | 허용 오리진. 운영은 `https://dayplace.croffledev.kr`                    |
+| `DATABASE_POOL_MAX`          | X    | `10`                                          | pg 커넥션 풀 최대 크기                                                  |
+| `NODE_ENV`                   | X    | -                                             | `development` / `production`                                            |
+| `TOUR_API_KEY`               | O    | -                                             | 한국관광공사 TourAPI (v0.1)                                             |
+| `TOUR_API_BASE_URL`          | X    | `https://apis.data.go.kr/B551011/KorService2` | TourAPI 베이스 URL                                                      |
+| `HERITAGE_API_BASE_URL`      | X    | -                                             | 국가유산청 API 베이스 (v0.2 상세)                                       |
+| `HERITAGE_API_KEY`           | X    | -                                             | 국가유산청이 키를 요구하면 추가                                         |
+| `CULTURE_API_KEY`            | 전시 | -                                             | 전시정보(통합). 갱신 명령이 읽고 KV에 넣는다. 화면 요청은 부르지 않는다 |
+| `EMUSEUM_SERVICE_KEY`        | 소장 | -                                             | e뮤지엄 소장품. 박물관 상세가 요청할 때 읽는다                          |
+| `COLLECTOR_INGEST_SECRET`    | 수집 | -                                             | 수집 API 비밀. 비어 있으면 거절한다                                     |
+| `BETTER_AUTH_SECRET`         | O    | -                                             | 세션 서명 비밀. 없으면 서버가 뜨지 않는다                               |
+| `BETTER_AUTH_URL`            | X    | `http://localhost:3000`                       | 인증 메일 링크의 API 주소. 운영은 `https://api.dayplace.croffledev.kr`  |
+| `RESEND_API_KEY`             | O    | -                                             | 인증·재설정 메일. 없으면 서버가 뜨지 않는다                             |
+| `RESEND_FROM`                | X    | `onboarding@resend.dev`                       | 보내는 주소. 도메인 인증 전에는 시험 발송만 된다                        |
 
 예시:
 
@@ -50,7 +52,9 @@ NODE_ENV=development
 PORT=3000
 CORS_ORIGIN=http://localhost:5173
 DATABASE_URL=postgresql://postgres:postgres@localhost:5432/nest_vue
-REDIS_URL=redis://localhost:6379
+CLOUDFLARE_ACCOUNT_ID=
+CLOUDFLARE_KV_NAMESPACE_ID=
+CLOUDFLARE_KV_API_TOKEN=
 DATABASE_POOL_MAX=10
 TOUR_API_KEY=
 HERITAGE_API_BASE_URL=http://www.khs.go.kr/cha
@@ -80,14 +84,14 @@ constructor(@Inject(DRIZZLE) private readonly db: DrizzleDb) {}
 
 ## 카탈로그
 
-`ioredis`로 Redis를 읽는다. 화면은 `catalog:places:korea`, `catalog:exhibitions`, `catalog:place:tour:{id}`만 본다.
+Cloudflare KV REST API로 카탈로그를 읽는다. 화면 목록은 `catalog:places:korea`와 `catalog:exhibitions`다. 상세는 처음 열 때 `catalog:place:tour:{id}`에 넣는다.
 
 ```bash
 pnpm --filter @nest-vue/server build
 pnpm --filter @nest-vue/server catalog:warm
 ```
 
-`catalog:warm`은 Tour, 전시정보(통합), 국가유산 지정을 읽어 Redis를 한 번 채우고 끝난다. 평소에는 `catalog:worker`가 그 일을 서울 04:00에 반복한다. `pnpm dev`는 API와 함께 작업자를 켠다. 작업자는 API가 `/api/health`에 응답한 뒤에 동작한다. 전시정보(통합)이 실패하면 어제 특별전 키를 유지하고, 그 키가 없을 때만 수집 행으로 만든다. 상세는 없는 것부터 읽고, 있는 것은 하루에 400건만 다시 읽는다. 이미지 파일은 복사하지 않는다. 키가 없으면 요청이 외부 API를 대신 부르지 않는다. 작업자와 일회성 채우기는 로그인 모듈을 부르지 않아 인증 키와 메일 키가 없어도 켜진다. 목록 갱신이 실패하면 성공할 때까지 15분마다 다시 시도한다.
+`catalog:warm`은 Tour 목록과 전시정보(통합)을 읽어 KV를 한 번 채우고 끝난다. 상세는 채우지 않는다. 평소에는 `catalog:worker`가 그 일을 서울 04:00에 반복한다. `pnpm dev`는 API와 함께 작업자를 켠다. 작업자는 API가 `/api/health`에 응답한 뒤에 동작한다. 전시정보(통합)이 실패하면 어제 특별전 키를 유지하고, 그 키가 없을 때만 수집 행으로 만든다. 상세는 처음 열 때 받아 60일 동안 둔다. 이미지 파일은 복사하지 않는다. 목록 키가 없으면 화면 요청이 Tour 목록을 대신 부르지 않는다. 작업자와 일회성 채우기는 로그인 모듈을 부르지 않아 인증 키와 메일 키가 없어도 켜진다. 목록 갱신은 하루 3번까지다.
 
 ## 테스트
 
@@ -101,7 +105,7 @@ pnpm --filter @nest-vue/server test:e2e   # e2e (test/**/*.e2e-spec.ts)
 | 메서드 | 경로                                          | 설명                                                                                      |
 | ------ | --------------------------------------------- | ----------------------------------------------------------------------------------------- |
 | GET    | `/api/health`                                 | 헬스체크                                                                                  |
-| GET    | `/api/places/map?swLat=&swLng=&neLat=&neLng=` | 지도 bbox. Redis의 전국 장소 목록을 자른다. 실패는 `tour.items: null`                     |
+| GET    | `/api/places/map?swLat=&swLng=&neLat=&neLng=` | 지도 bbox. KV의 전국 장소 목록을 자른다. 실패는 `tour.items: null`                        |
 | GET    | `/api/users?page=&size=`                      | 사용자 목록. 관리자 세션 필요                                                             |
 | GET    | `/api/users/:id`                              | 단건 조회. 관리자 세션 필요                                                               |
 | POST   | `/api/users`                                  | 생성. 역할은 member. 관리자 세션 필요. 관리 화면은 쓰지 않고, 계정은 회원가입으로 만든다  |

@@ -85,6 +85,17 @@ describe('nextWorkerRun', () => {
     );
   });
 
+  it('목록을 하루 3번 시도했으면 다음 4시까지 기다린다', () => {
+    const decision = nextWorkerRun({
+      now: afternoon,
+      startedAt: afternoon,
+      placesReady: false,
+      lastSuccess: null,
+      listAttempts: 3,
+    });
+    expect(decision.runNow).toBe(false);
+  });
+
   it('오늘 4시 전에 성공한 기록이 있고 4시가 지났으면 바로 채운다', () => {
     const lastSuccess = new Date('2026-12-08T18:00:00.000Z');
     expect(

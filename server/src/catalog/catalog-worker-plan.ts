@@ -19,7 +19,13 @@ export function nextWorkerRun(input: {
   startedAt: Date;
   placesReady: boolean;
   lastSuccess: Date | null;
+  listAttempts?: number;
 }): { runNow: boolean; waitMs: number } {
+  if ((input.listAttempts ?? 0) >= 3) {
+    const next = new Date(seoulHour(input.now, WORKER_HOUR_KST).getTime() + WORKER_STALE_MS);
+    const waitMs = Math.max(0, next.getTime() - input.now.getTime());
+    return { runNow: false, waitMs };
+  }
   if (!input.placesReady) {
     return { runNow: true, waitMs: 0 };
   }

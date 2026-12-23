@@ -1,3 +1,4 @@
+export * from './catalog-state';
 export * from './auth';
 export * from './favorites';
 export * from './reviews';

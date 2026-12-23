@@ -45,8 +45,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_started
     environment:
       NODE_ENV: development
       PORT: 3000
@@ -54,7 +52,9 @@ services:
       CORS_ORIGIN: ${CORS_ORIGIN:-*}
       DATABASE_URL: >-
         postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-nest_vue}
-      REDIS_URL: redis://redis:6379
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_KV_NAMESPACE_ID: ${CLOUDFLARE_KV_NAMESPACE_ID:-}
+      CLOUDFLARE_KV_API_TOKEN: ${CLOUDFLARE_KV_API_TOKEN:-}
     ports:
       - '${SERVER_PORT:-3000}:3000'
     volumes:
@@ -67,19 +67,8 @@ services:
     command: pnpm --filter @nest-vue/server dev
     networks: [nest-vue-dev]
 
-  redis:
-    image: redis:8-alpine
-    restart: unless-stopped
-    command: ['redis-server', '--appendonly', 'yes']
-    ports:
-      - '${REDIS_PORT:-6379}:6379'
-    volumes:
-      - redis-dev-data:/data
-    networks: [nest-vue-dev]
-
 volumes:
   postgres-dev-data:
-  redis-dev-data:
 
 networks:
   nest-vue-dev:

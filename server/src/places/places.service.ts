@@ -18,9 +18,9 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 
+import { CatalogDetailService } from '../catalog/catalog-detail.service';
 import { CatalogStore, CatalogUnavailableError } from '../catalog/catalog.store';
 import { EmuseumCatalog, EmuseumError, isRelicId } from './emuseum';
-import { readPlaceDetail } from './place-detail-fallback';
 import { fetchMapPlaces, placesInBbox } from './places-map';
 import { searchTourPlaces } from './places-search';
 
@@ -30,6 +30,7 @@ export class PlacesService {
 
   constructor(
     private readonly catalog: CatalogStore,
+    private readonly details: CatalogDetailService,
     private readonly config: ConfigService,
   ) {}
 
@@ -134,11 +135,7 @@ export class PlacesService {
 
   private async detail(id: string): Promise<PlaceDetail> {
     try {
-      const place = await readPlaceDetail(
-        id,
-        (placeId) => this.catalog.placeDetail(placeId),
-        () => this.catalog.places(),
-      );
+      const place = await this.details.read(id);
       if (!place) {
         throw new NotFoundException('Place not found');
       }

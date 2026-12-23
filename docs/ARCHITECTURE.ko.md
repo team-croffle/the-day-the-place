@@ -1,18 +1,18 @@
 # 아키텍처
 
-화면은 Cloudflare Workers, API와 Postgres·Redis는 팀 서버의 Docker, 수집기는 Modal이다. 화면의 장소·특별전은 Redis를 읽고, 소장품은 요청할 때 읽는다. 협회 글에서 만든 특별전만 DB에 남긴다. 전시정보(통합)과 Tour 상세는 갱신 명령이 Redis에 넣으며 DB에는 넣지 않는다.
+화면은 Cloudflare Workers, API와 Postgres는 팀 서버의 Docker, 수집기는 Modal이다. 장소 목록과 특별전은 Cloudflare KV에 두고 화면은 그 값을 읽는다. 장소 상세는 처음 열 때 받아 KV에 넣는다. 소장품은 요청할 때 읽는다. 협회 글에서 만든 특별전만 DB에 남긴다. 전시정보(통합) 응답은 DB에 넣지 않는다.
 
 ## 시스템
 
 ![시스템 개요](./img/architecture/01-system-overview.jpg)
 
-| 구성 요소     | 실행 형태                                                       | 하는 일                                                        |
-| ------------- | --------------------------------------------------------------- | -------------------------------------------------------------- |
-| **web**       | Cloudflare Workers `dayplace`. `https://dayplace.croffledev.kr` | 지도, 박물관, 유적지, 특별전, 소장품                           |
-| **server**    | 팀 서버 Docker. Nest                                            | `/api`. 목록과 장소 상세는 Redis. 소장품은 e뮤지엄을 대신 호출 |
-| **Postgres**  | 같은 compose. 포트는 망 안에만                                  | `exhibitions`, `collect_cursors`, `users`, `favorites`         |
-| **Redis**     | 같은 compose. 포트는 망 안에만. `REDIS_URL`로 바꿀 수 있다      | 전국 장소, 장소 상세, 특별전 목록                              |
-| **collector** | Modal. 매일 03:00 Asia/Seoul                                    | 협회 글에서 전시를 골라 JSON을 서버에 보냄                     |
+| 구성 요소     | 실행 형태                                                       | 하는 일                                                                                 |
+| ------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| **web**       | Cloudflare Workers `dayplace`. `https://dayplace.croffledev.kr` | 지도, 박물관, 유적지, 특별전, 소장품                                                    |
+| **server**    | 팀 서버 Docker. Nest                                            | `/api`. 목록과 특별전은 KV. 상세는 열 때 받아 KV에 넣는다. 소장품은 e뮤지엄을 대신 호출 |
+| **Postgres**  | 같은 compose. 포트는 망 안에만                                  | `exhibitions`, `collect_cursors`, `users`, `favorites`, 하루 Tour 호출 수와 갱신 잠금   |
+| **KV**        | 팀 Cloudflare 계정. 서버가 REST API로 읽고 쓴다                 | 전국 장소, 특별전, 전시정보(통합)에서 걸러 낸 목록, 연 장소 상세                        |
+| **collector** | Modal. 매일 03:00 Asia/Seoul                                    | 협회 글에서 전시를 골라 JSON을 서버에 보냄                                              |
 
 브라우저는 `https://dayplace.croffledev.kr`의 `/api`로 요청하고, Cloudflare의 `worker/index.mjs`가 `https://api.dayplace.croffledev.kr`로 넘긴다. 지도, 검색, 특별전 목록·상세, 장소 상세, 소장품 그림만 같은 주소를 60초 보관한다. 후기와 관심 요약은 담지 않는다. Modal은 그 API 호스트를 직접 호출한다. Postgres `5432`는 인터넷에 열지 않는다.
 
@@ -21,12 +21,12 @@
 ![전시 조회](./img/architecture/02-exhibition-read.png)
 
 1. 화면이 `GET /api/exhibitions`를 호출한다.
-2. Nest가 Redis의 특별전 목록을 읽는다. 없으면 503이고, 그 요청이 전시정보(통합)을 부르지 않는다. Redis 연결이 없어도 API는 켜진다. 그 동안 특별전·장소 상세·도착 인증·방문 없는 후기 작성은 503이고, 로그인과 후기 읽기는 된다.
+2. Nest가 KV의 특별전 목록을 읽는다. 없으면 503이고, 그 요청이 전시정보(통합)을 부르지 않는다. 목록과 특별전은 10분 메모리에 둔다. KV 읽기가 실패하면 그 메모리 값을 계속 쓴다.
 3. 종료된 행과 박물관·기념관·전시관이 아닌 기관을 뺀다. 예정·진행은 시작일과 오늘로 다시 계산한다. 지역은 갱신 때 붙여 둔 주소로 거른다.
 
-그 목록은 상주 작업자가 만든다. API 프로세스는 Tour와 전시정보(통합)을 부르지 않는다. 작업자는 서울 04:00에 채우고, 장소 키가 없거나 마지막 성공이 하루보다 오래면 바로 채운다. 목록 갱신이 실패하면 성공할 때까지 15분마다 다시 시도한다. 그 프로세스는 로그인 모듈을 부르지 않는다. Postgres 수집 행과 전시정보(통합)을 합치고, 전국 Tour 장소로 지역을 붙인 뒤 Redis에 넣는다. 전시정보(통합)이 실패하면 어제 특별전 키를 유지하고, 그 키가 없을 때만 수집 행으로 만든다. 장소 갱신은 계속한다. 전시정보(통합) 응답 자체는 DB에 넣지 않는다. 수집이 끝나면 API는 이미 받아 둔 문화 키와 장소 키로 특별전만 다시 합친다. 작업자가 잠금을 잡고 있으면 그 합치기는 작업자가 잠금을 풀기 전에 한다.
+그 목록은 상주 작업자가 만든다. 작업자는 서울 04:00에 채우고, 장소 키가 없거나 마지막 성공이 하루보다 오래면 바로 채운다. 목록 조회는 한 번에 하나씩 보내고, 하나라도 실패하면 어제 목록을 유지한다. 목록 다시 받기는 하루 3번까지다. 그 프로세스는 로그인 모듈을 부르지 않는다. Postgres 수집 행과 전시정보(통합)에서 걸러 낸 목록을 합치고, 전국 Tour 장소로 지역을 붙인 뒤 KV에 넣는다. 전시정보(통합)이 실패하면 어제 특별전 키를 유지한다. 전시정보(통합) 응답 자체는 DB에 넣지 않는다. 수집이 끝나면 API는 잠금이 풀릴 때까지 기다린 뒤, 저장해 둔 문화 목록과 장소 목록으로 특별전만 다시 합친다.
 
-장소 핀은 `GET /api/places/map`이 Redis의 전국 장소 목록을 읽는다. 장소 표는 없다. 장소 상세는 `catalog:place:tour:{id}`다.
+장소 핀은 `GET /api/places/map`이 KV의 전국 장소 목록을 읽는다. 장소 표는 없다. 장소 상세는 저장된 `catalog:place:tour:{id}`가 있으면 바로 주고, 없으면 그때 Tour를 불러 저장한다. 상세는 60일 뒤 지워지고, 저장한 지 30일이 지났거나 목록의 수정 시각이 더 새로우면 뒤에서 다시 받는다.
 
 ## 수집
 
@@ -37,7 +37,7 @@
 - 한국박물관협회 회원관 소식. <https://museum.or.kr/museums_news/>
 - 뮤지엄뉴스 전시. <https://museumnews.kr/category/exhibition/>
 
-전시정보(통합)은 수집하지 않는다. 갱신 명령이 그 API를 읽어 Redis에 넣는다.
+전시정보(통합)은 수집하지 않는다. 갱신 명령이 그 API를 읽어 걸러 낸 목록을 KV에 넣는다.
 
 1. Modal이 `GET /api/collector/cursor`로 출처마다 마지막으로 본 글 번호와, Gemini에 못 보낸 글 번호를 읽는다. 헤더는 `X-Collector-Secret`이다.
 2. 그 번호보다 새로운 글과, 못 보낸 번호의 글을 연다. 요청은 1초에 한 번보다 촘촘하지 않고, User-Agent는 `geunal-collector`다.
@@ -58,7 +58,7 @@
 
 ## 관심등록
 
-회원은 박물관과 유적지를 관심등록한다. 한 줄은 회원, 출처, 원천 장소 ID로 한 번만 있고, 목록에 보여 줄 이름과 종류를 같이 둔다. 주소와 사진은 두지 않는다. 상세를 열면 장소 본문은 TourAPI를 다시 읽는다.
+회원은 박물관과 유적지를 관심등록한다. 한 줄은 회원, 출처, 원천 장소 ID로 한 번만 있고, 목록에 보여 줄 이름과 종류를 같이 둔다. 주소와 사진은 두지 않는다. 상세를 열면 저장된 장소 본문을 주고, 없으면 그때 TourAPI를 읽는다.
 
 관심등록과 해제는 로그인한 회원만 한다. `GET /api/favorites/summary`는 그 장소들을 관심등록한 회원 수를 로그인 없이 준다. 누가 관심등록했는지는 주지 않는다. 수는 그 표를 세어 만들고, 따로 쌓아 두지 않는다. 상세, 목록 카드, 지도에서 고른 장소 옆에 보여 준다. 지도 핀마다 붙이지는 않는다.
 
@@ -76,7 +76,7 @@
 | 팀 서버    | `docker/docker-compose.yaml`. 이미지 `ghcr.io/team-croffle/dayplace`. `CORS_ORIGIN`은 `https://dayplace.croffledev.kr`. `BETTER_AUTH_URL`은 `https://api.dayplace.croffledev.kr` |
 | Modal      | `collector/modal_app.py`. 시크릿 `geunal-collector`. `modal deploy` 전에는 새벽 실행이 등록되지 않는다                                                                           |
 
-서버 환경에 `TOUR_API_KEY`, `CULTURE_API_KEY`, `EMUSEUM_SERVICE_KEY`, `COLLECTOR_INGEST_SECRET`이 있어야 한다. 수집 비밀은 Modal과 같은 값이고, 비어 있으면 수집 API는 거절한다. `DATABASE_URL`은 compose가 망 안의 `postgres:5432`로 만든다.
+서버 환경에 `TOUR_API_KEY`, `CULTURE_API_KEY`, `EMUSEUM_SERVICE_KEY`, `COLLECTOR_INGEST_SECRET`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_KV_NAMESPACE_ID`, `CLOUDFLARE_KV_API_TOKEN`이 있어야 한다. 수집 비밀은 Modal과 같은 값이고, 비어 있으면 수집 API는 거절한다. `DATABASE_URL`은 compose가 망 안의 `postgres:5432`로 만든다.
 
 표는 Drizzle 마이그레이션이 만든다. 수집 커서는 출처별 마지막 글 번호다.
 

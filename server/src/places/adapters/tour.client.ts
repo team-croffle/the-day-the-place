@@ -21,6 +21,8 @@ const CELL_SPACING_M = 28_000;
 const CELL_BATCH = 6;
 const NUM_OF_ROWS = 100;
 const MAX_AREA_PAGES = 8;
+const RATE_ATTEMPTS = 3;
+const RATE_WAIT_MS = 500;
 
 export class TourAdapterError extends Error {
   constructor(message: string) {
@@ -35,6 +37,8 @@ export interface TourListOptions {
   apiKey: string;
   baseUrl?: string;
   fetchImpl?: TourFetch;
+  beforeRequest?: () => Promise<void>;
+  afterRequest?: () => Promise<void>;
 }
 
 export async function listTourPlaces(
@@ -49,7 +53,29 @@ export async function listTourPlaces(
   return toUniqueInBbox(raw, query);
 }
 
-/** 공통정보, 소개, 장소 사진. 공통이 없으면 null. 공통 실패는 던지고, 소개·사진 실패는 그 칸만 비운다. */
+/** 전국 목록과 장소별 수정 시각. 수정 시각은 화면 응답에 넣지 않는다. */
+export async function listTourCatalog(
+  query: MapPlacesQuery,
+  options: TourListOptions,
+): Promise<{ places: PlaceSummary[]; modified: Record<string, string> }> {
+  const fetchImpl = options.fetchImpl ?? fetch;
+  const raw =
+    coverageCells(query).length > 1
+      ? await listByAreas(query, options, fetchImpl)
+      : await listByLocation(query, options, fetchImpl);
+  const places = toUniqueInBbox(raw, query);
+  const modified: Record<string, string> = {};
+  for (const row of raw) {
+    const id = row.contentid?.trim();
+    const stamp = row.modifiedtime?.trim();
+    if (id && stamp && places.some((place) => place.id === id)) {
+      modified[id] = stamp;
+    }
+  }
+  return { places, modified };
+}
+
+/** 공통정보, 소개, 장소 사진. 공통이 없으면 null. 셋 중 하나라도 실패하면 던진다. */
 export async function getTourPlace(
   contentId: string,
   options: TourListOptions,
@@ -61,15 +87,16 @@ export async function getTourPlace(
     return null;
   }
   const contentTypeId = item.contenttypeid?.trim();
+  if (!contentTypeId) {
+    throw new TourAdapterError('TourAPI detail is missing contentTypeId');
+  }
   const [intro, images] = await Promise.all([
-    contentTypeId
-      ? tourGet('detailIntro2', { contentId, contentTypeId }, options, fetchImpl)
-          .then((page) => (page.items[0] as TourIntro | undefined) ?? null)
-          .catch(() => null)
-      : Promise.resolve(null),
-    tourGet('detailImage2', { contentId, imageYN: 'Y' }, options, fetchImpl)
-      .then((page) => page.items as TourImage[])
-      .catch(() => [] as TourImage[]),
+    tourGet('detailIntro2', { contentId, contentTypeId }, options, fetchImpl).then(
+      (page) => (page.items[0] as TourIntro | undefined) ?? null,
+    ),
+    tourGet('detailImage2', { contentId, imageYN: 'Y' }, options, fetchImpl).then(
+      (page) => page.items as TourImage[],
+    ),
   ]);
   return { item, intro, images };
 }
@@ -115,9 +142,13 @@ async function listByAreas(
     ]),
     ...TOUR_MAP_LCLS_QUERIES,
   ];
-  return collectSettled(
-    await mapInBatches(jobs, CELL_BATCH, (job) => fetchArea(job, options, fetchImpl)),
-  );
+  const raw: TourListItem[] = [];
+  for (const job of jobs) {
+    // 전국 목록은 초당 제한을 피하려고 한 조회씩 받는다. 하나라도 실패하면 저장하지 않는다.
+    // eslint-disable-next-line no-await-in-loop
+    raw.push(...(await fetchArea(job, options, fetchImpl)));
+  }
+  return raw;
 }
 
 function collectSettled(settled: PromiseSettledResult<TourListItem[]>[]): TourListItem[] {
@@ -216,15 +247,43 @@ async function fetchArea(
   if (pages <= 1) {
     return first.items;
   }
-  const rest = await Promise.all(
-    Array.from({ length: pages - 1 }, (_, index) =>
-      tourGet(AREA_LIST_PATH, areaQueryParams(query, String(index + 2)), options, fetchImpl),
-    ),
-  );
-  return [...first.items, ...rest.flatMap((page) => page.items)];
+  const items = [...first.items];
+  for (let pageNo = 2; pageNo <= pages; pageNo += 1) {
+    // 추가 페이지도 한 장씩 받는다.
+    // eslint-disable-next-line no-await-in-loop
+    const page = await tourGet(
+      AREA_LIST_PATH,
+      areaQueryParams(query, String(pageNo)),
+      options,
+      fetchImpl,
+    );
+    items.push(...page.items);
+  }
+  return items;
 }
 
 async function tourGet(
+  path: string,
+  extra: Record<string, string>,
+  options: TourListOptions,
+  fetchImpl: TourFetch,
+): Promise<{ items: TourListItem[]; totalCount: number }> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= RATE_ATTEMPTS; attempt += 1) {
+    try {
+      return await tourGetOnce(path, extra, options, fetchImpl);
+    } catch (error) {
+      lastError = error;
+      if (attempt >= RATE_ATTEMPTS || !isTourPerSecondLimited(error)) {
+        throw error;
+      }
+      await delay(RATE_WAIT_MS);
+    }
+  }
+  throw lastError instanceof Error ? lastError : new TourAdapterError('TourAPI request failed');
+}
+
+async function tourGetOnce(
   path: string,
   extra: Record<string, string>,
   options: TourListOptions,
@@ -234,6 +293,7 @@ async function tourGet(
   if (!serviceKey) {
     throw new TourAdapterError('TOUR_API_KEY is not set');
   }
+  await options.beforeRequest?.();
 
   const base = resolveTourApiBaseUrl(options.baseUrl);
   const url = new URL(`${base}/${path}`);
@@ -263,6 +323,7 @@ async function tourGet(
   } finally {
     clearTimeout(timer);
   }
+  await options.afterRequest?.();
 
   const body = await response.text();
   if (!response.ok) {
@@ -296,6 +357,25 @@ export function resolveTourApiBaseUrl(raw?: string): string {
   return (raw ?? TOUR_API_DEFAULT_BASE)
     .replace(/\/$/, '')
     .replace(/\/KorService1$/i, '/KorService2');
+}
+
+function isTourPerSecondLimited(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  if (
+    message.includes('LIMITED_NUMBER_OF_SERVICE_REQUESTS_EXCEEDS') ||
+    message.includes('TourAPI 22')
+  ) {
+    return false;
+  }
+  return (
+    message.includes('TourAPI 23') || message.includes('PER_SECOND') || message.includes('HTTP 429')
+  );
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }
 
 function gatewayErrorMessage(body: string): string | undefined {
