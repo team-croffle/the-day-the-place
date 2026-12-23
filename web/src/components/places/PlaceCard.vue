@@ -44,7 +44,7 @@ const photo = computed(() => placeListImage(props.place));
         />
       </span>
       <span class="block px-4 py-3">
-        <span class="text-gold text-[11px]">
+        <span class="text-gold text-[0.6875rem]">
           {{ kindText }}
           <span v-if="place.category && place.category !== kindText"> · {{ place.category }}</span>
         </span>

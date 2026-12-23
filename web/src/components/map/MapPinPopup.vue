@@ -93,7 +93,7 @@ onBeforeUnmount(() => {
       />
     </div>
     <div class="px-3 py-2">
-      <p class="text-gold text-[11px]">
+      <p class="text-gold text-[0.6875rem]">
         {{ kindLabel(place.kind) }}
         <span v-if="place.category !== kindLabel(place.kind)"> · {{ place.category }}</span>
       </p>

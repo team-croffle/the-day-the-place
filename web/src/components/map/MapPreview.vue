@@ -107,7 +107,7 @@ const kindText = computed(() => kindLabel(props.place.kind));
     </div>
 
     <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4">
-      <p class="text-gold text-[11px]">
+      <p class="text-gold text-[0.6875rem]">
         {{ kindText }}
         <span v-if="place.category !== kindText"> · {{ place.category }}</span>
       </p>

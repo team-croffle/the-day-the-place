@@ -38,6 +38,8 @@ export interface PlanCard {
   startsOn: string;
   endsOn: string;
   stopCount: number;
+  /** 날짜·순서상 첫 장소 이름. 없으면 null. */
+  firstStopName: string | null;
   authorName: string;
   visibility: PlanVisibility;
 }

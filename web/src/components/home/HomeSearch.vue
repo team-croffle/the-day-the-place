@@ -63,13 +63,13 @@ function search(): void {
         <input
           v-model="q"
           type="search"
-          class="placeholder:text-muted w-full bg-transparent text-[17px] outline-none"
+          class="placeholder:text-muted w-full bg-transparent text-[1.0625rem] outline-none"
           :placeholder="t('home.searchPlaceholder')"
         />
       </label>
       <button
         type="submit"
-        class="bg-ink text-paper hover:bg-ink/90 inline-flex min-h-[52px] flex-[1_1_100px] items-center justify-center gap-2 rounded-md px-4 text-[17px] font-semibold"
+        class="bg-ink text-paper hover:bg-ink/90 inline-flex min-h-[52px] flex-[1_1_100px] items-center justify-center gap-2 rounded-md px-4 text-[1.0625rem] font-semibold"
         :aria-label="t('home.search')"
       >
         <AppIcon name="search" />

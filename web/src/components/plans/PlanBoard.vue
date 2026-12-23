@@ -2,7 +2,9 @@
 import {
   API_ROUTES,
   MAX_STOPS_PER_DAY,
+  type PlaceKind,
   type PlaceSearchResult,
+  type PlaceSource,
   type PlaceSummary,
   type PlaceDetail,
   type PlanDetail,
@@ -25,6 +27,15 @@ import { useMapPlaces } from '@/composables/useMapPlaces';
 import { placeDetailPath } from '@/lib/placePath';
 
 import PlanRouteMap from './PlanRouteMap.vue';
+
+interface PlanPreview {
+  source: PlaceSource;
+  placeId: string;
+  name: string;
+  kind: PlaceKind;
+  image?: string;
+  candidate?: PlaceSummary;
+}
 
 const props = defineProps<{ plan: PlanDetail }>();
 const emit = defineEmits<{ saved: [plan: PlanDetail]; deleted: [] }>();
@@ -54,6 +65,7 @@ const kindOptions = [
 const titleEditing = ref(false);
 const hoursByPlace = ref<Record<string, string | null>>({});
 let hoursTicket = 0;
+const preview = ref<PlanPreview | null>(null);
 const saving = ref(false);
 const message = ref('');
 const error = ref('');
@@ -100,6 +112,27 @@ const dayHeading = computed(() => {
     weekday,
   });
 });
+const previewKey = computed(() =>
+  preview.value ? `${preview.value.source}:${preview.value.placeId}` : '',
+);
+const previewInDay = computed(() => {
+  const current = preview.value;
+  if (!current) return false;
+  return (selected.value?.stops ?? []).some(
+    (stop) => stop.source === current.source && stop.placeId === current.placeId,
+  );
+});
+const previewHours = computed(() => {
+  if (!preview.value) return '';
+  const hours = hoursByPlace.value[previewKey.value];
+  if (hours === undefined) return t('plans.hoursLoading');
+  if (!hours) return t('plans.hoursMissing');
+  const visit = planVisitOnDate(hours, selected.value?.date ?? '');
+  const open = hours.split('\n')[0] ?? hours;
+  if (visit.closed === true) return `${open} · ${t('plans.closedDay')}`;
+  if (visit.closed === false) return `${open} · ${t('plans.openDay')}`;
+  return open;
+});
 
 onMounted(async () => {
   if (!props.plan.mine) return;
@@ -126,6 +159,15 @@ watch(
   },
   { immediate: true },
 );
+
+watch(previewKey, (key) => {
+  if (!key || !preview.value) return;
+  void ensureHours(preview.value.source, preview.value.placeId);
+});
+
+watch(dayIndex, () => {
+  preview.value = null;
+});
 
 watch(kindFilter, () => {
   const q = query.value.trim();
@@ -186,26 +228,27 @@ function onView(box: PlanMapBox): void {
   view.value = box;
 }
 
+async function ensureHours(source: string, placeId: string): Promise<void> {
+  const key = `${source}:${placeId}`;
+  if (key in hoursByPlace.value) return;
+  try {
+    const detail = await apiFetch<PlaceDetail>(`/${API_ROUTES.PLACES}/${source}/${placeId}`);
+    hoursByPlace.value = {
+      ...hoursByPlace.value,
+      [key]: detail.hours?.trim() || null,
+    };
+  } catch {
+    hoursByPlace.value = { ...hoursByPlace.value, [key]: null };
+  }
+}
+
 async function loadStopHours(): Promise<void> {
   const ticket = ++hoursTicket;
   const stops = selected.value?.stops ?? [];
   await Promise.all(
     stops.map(async (stop) => {
-      const key = `${stop.source}:${stop.placeId}`;
-      if (key in hoursByPlace.value) return;
-      try {
-        const detail = await apiFetch<PlaceDetail>(
-          `/${API_ROUTES.PLACES}/${stop.source}/${stop.placeId}`,
-        );
-        if (ticket !== hoursTicket) return;
-        hoursByPlace.value = {
-          ...hoursByPlace.value,
-          [key]: detail.hours?.trim() || null,
-        };
-      } catch {
-        if (ticket !== hoursTicket) return;
-        hoursByPlace.value = { ...hoursByPlace.value, [key]: null };
-      }
+      await ensureHours(stop.source, stop.placeId);
+      if (ticket !== hoursTicket) return;
     }),
   );
 }
@@ -238,6 +281,42 @@ function makePrivate(): void {
   visibility.value = 'private';
 }
 
+function openPlace(place: PlaceSummary): void {
+  preview.value = {
+    source: place.source,
+    placeId: place.id,
+    name: place.name,
+    kind: place.kind,
+    ...(place.thumbnail || place.image ? { image: place.thumbnail || place.image } : {}),
+    candidate: place,
+  };
+}
+
+function openStop(stop: PlanStop): void {
+  preview.value = {
+    source: stop.source,
+    placeId: stop.placeId,
+    name: stop.name,
+    kind: stop.kind,
+    ...(stop.image ? { image: stop.image } : {}),
+  };
+}
+
+function onMapSelect(target: { source: string; id: string }): void {
+  const place =
+    listedPlaces.value.find((item) => item.source === target.source && item.id === target.id) ??
+    mapCandidates.value.find((item) => item.source === target.source && item.id === target.id) ??
+    catalog.places.value.find((item) => item.source === target.source && item.id === target.id);
+  if (place) {
+    openPlace(place);
+    return;
+  }
+  const stop = (selected.value?.stops ?? []).find(
+    (item) => item.source === target.source && item.placeId === target.id,
+  );
+  if (stop) openStop(stop);
+}
+
 function addPlace(place: PlaceSummary): void {
   const day = selected.value;
   if (!day || day.stops.length >= MAX_STOPS_PER_DAY) return;
@@ -256,6 +335,12 @@ function addPlace(place: PlaceSummary): void {
   results.value = [];
 }
 
+function addPreview(): void {
+  const place = preview.value?.candidate;
+  if (!place) return;
+  addPlace(place);
+}
+
 function moveStop(index: number, delta: number): void {
   const day = selected.value;
   if (!day) return;
@@ -266,7 +351,16 @@ function moveStop(index: number, delta: number): void {
 }
 
 function removeStop(index: number): void {
+  const stop = selected.value?.stops[index];
   selected.value?.stops.splice(index, 1);
+  if (
+    stop &&
+    preview.value &&
+    preview.value.source === stop.source &&
+    preview.value.placeId === stop.placeId
+  ) {
+    preview.value = null;
+  }
 }
 
 async function save(): Promise<void> {
@@ -326,263 +420,358 @@ async function copyShare(): Promise<void> {
 
 <template>
   <div class="bg-cream flex h-full min-h-0 flex-col">
-    <div class="border-line flex shrink-0 flex-wrap items-center gap-3 border-b bg-white px-5 py-3">
-      <RouterLink
-        to="/plans"
-        class="text-ink hover:text-bronze inline-flex h-10 w-10 items-center justify-center text-2xl leading-none"
-        :aria-label="t('plans.back')"
+    <div class="mx-auto flex h-full min-h-0 w-full max-w-[1200px] flex-col px-4 md:px-6">
+      <div
+        class="border-line flex shrink-0 flex-wrap items-center gap-3 border-b bg-white py-3 lg:flex-nowrap"
       >
-        ‹
-      </RouterLink>
-      <h1 v-if="!editable || !titleEditing" class="min-w-0 truncate text-xl font-semibold">
-        {{ editable ? title : plan.title }}
-      </h1>
-      <input
-        v-else
-        v-model="title"
-        class="border-line min-w-40 flex-1 rounded-md border px-3 py-1.5 text-lg font-semibold"
-        :aria-label="t('plans.title')"
-        maxlength="80"
-        @keydown.enter="titleEditing = false"
-      />
-      <button
-        v-if="editable"
-        type="button"
-        class="text-muted hover:text-ink text-sm"
-        :aria-label="t('plans.editTitle')"
-        @click="titleEditing = !titleEditing"
-      >
-        {{ t('plans.editTitle') }}
-      </button>
-      <p v-if="!editable" class="text-muted text-xs">{{ plan.authorName }}</p>
-      <span v-if="message" class="text-muted text-xs">{{ message }}</span>
+        <RouterLink
+          to="/plans"
+          class="text-ink hover:text-bronze inline-flex min-h-10 items-center gap-1 text-sm font-medium"
+        >
+          <span class="text-2xl leading-none" aria-hidden="true">‹</span>
+          {{ t('plans.leave') }}
+        </RouterLink>
+        <h1 v-if="!editable || !titleEditing" class="min-w-0 truncate text-xl font-semibold">
+          {{ editable ? title : plan.title }}
+        </h1>
+        <input
+          v-else
+          v-model="title"
+          class="border-line min-w-40 flex-1 rounded-md border px-3 py-1.5 text-lg font-semibold"
+          :aria-label="t('plans.title')"
+          maxlength="80"
+          @keydown.enter="titleEditing = false"
+        />
+        <button
+          v-if="editable"
+          type="button"
+          class="text-muted hover:text-ink text-sm"
+          :aria-label="t('plans.editTitle')"
+          @click="titleEditing = !titleEditing"
+        >
+          {{ t('plans.editTitle') }}
+        </button>
+        <p v-if="!editable" class="text-muted text-xs">{{ plan.authorName }}</p>
+        <span v-if="message" class="text-muted text-xs">{{ message }}</span>
 
-      <div v-if="editable" class="ml-auto flex flex-wrap items-center gap-2">
-        <label
-          class="border-line inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-sm"
-        >
-          <span class="sr-only">{{ t('plans.startsOn') }}</span>
-          <input v-model="startsOn" type="date" class="bg-transparent" @change="applyDates" />
-        </label>
-        <span class="text-muted text-sm" aria-hidden="true">~</span>
-        <label
-          class="border-line inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-sm"
-        >
-          <span class="sr-only">{{ t('plans.endsOn') }}</span>
-          <input v-model="endsOn" type="date" class="bg-transparent" @change="applyDates" />
-        </label>
-        <select
-          v-model="visibility"
-          class="border-line rounded-md border px-2 py-1.5 text-sm"
-          :aria-label="t('plans.visibility')"
-        >
-          <option value="private">{{ t('plans.private') }}</option>
-          <option value="link">{{ t('plans.link') }}</option>
-          <option value="public">{{ t('plans.public') }}</option>
-        </select>
-        <button
-          v-if="visibility !== 'private'"
-          type="button"
-          class="border-line rounded-md border px-3 py-1.5 text-sm"
-          @click="makePrivate"
-        >
-          {{ t('plans.onlyMe') }}
-        </button>
-        <button
-          v-if="plan.visibility === 'link' || plan.visibility === 'public'"
-          type="button"
-          class="border-line rounded-md border px-3 py-1.5 text-sm"
-          @click="copyShare"
-        >
-          {{ t('plans.share') }}
-        </button>
-        <button
-          type="button"
-          class="text-muted hover:text-ink px-2 py-1.5 text-sm"
-          :aria-label="t('plans.delete')"
-          @click="removePlan"
-        >
-          {{ t('plans.delete') }}
-        </button>
-        <button
-          type="button"
-          class="bg-ink text-paper rounded-md px-4 py-1.5 text-sm font-medium"
-          :disabled="saving"
-          @click="save"
-        >
-          {{ saving ? t('plans.saving') : t('plans.save') }}
-        </button>
-      </div>
-      <p v-else class="text-muted ml-auto text-sm">{{ startsOn }} ~ {{ endsOn }}</p>
-    </div>
-
-    <p v-if="error" class="shrink-0 px-6 py-2 text-sm text-red-700">{{ error }}</p>
-
-    <div
-      class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(18rem,42vh)] lg:grid-cols-[26rem_minmax(0,1fr)] lg:grid-rows-1"
-    >
-      <section class="border-line bg-paper min-h-0 overflow-y-auto border-r px-4 py-4">
-        <div v-if="days.length > 1" class="mb-3 flex gap-3 overflow-x-auto text-sm" role="tablist">
-          <button
-            v-for="(day, index) in days"
-            :key="day.date"
-            type="button"
-            role="tab"
-            class="-mb-px border-b-2 pb-2"
-            :class="index === dayIndex ? 'border-ink font-medium' : 'text-muted border-transparent'"
-            :aria-selected="index === dayIndex"
-            @click="dayIndex = index"
+        <div v-if="editable" class="ml-auto flex shrink-0 flex-nowrap items-center gap-2">
+          <label
+            class="border-line inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-sm"
           >
-            {{ t('plans.dayLabel', { n: index + 1, date: day.date.slice(5) }) }}
+            <span class="sr-only">{{ t('plans.startsOn') }}</span>
+            <input v-model="startsOn" type="date" class="bg-transparent" @change="applyDates" />
+          </label>
+          <span class="text-muted text-sm" aria-hidden="true">~</span>
+          <label
+            class="border-line inline-flex items-center gap-1 rounded-md border px-2 py-1.5 text-sm"
+          >
+            <span class="sr-only">{{ t('plans.endsOn') }}</span>
+            <input v-model="endsOn" type="date" class="bg-transparent" @change="applyDates" />
+          </label>
+          <select
+            v-model="visibility"
+            class="border-line rounded-md border px-2 py-1.5 text-sm"
+            :aria-label="t('plans.visibility')"
+          >
+            <option value="private">{{ t('plans.private') }}</option>
+            <option value="link">{{ t('plans.link') }}</option>
+            <option value="public">{{ t('plans.public') }}</option>
+          </select>
+          <button
+            v-if="visibility !== 'private'"
+            type="button"
+            class="border-line rounded-md border px-3 py-1.5 text-sm"
+            @click="makePrivate"
+          >
+            {{ t('plans.onlyMe') }}
+          </button>
+          <button
+            v-if="plan.visibility === 'link' || plan.visibility === 'public'"
+            type="button"
+            class="border-line rounded-md border px-3 py-1.5 text-sm"
+            @click="copyShare"
+          >
+            {{ t('plans.share') }}
+          </button>
+          <button
+            type="button"
+            class="text-muted hover:text-ink px-2 py-1.5 text-sm"
+            :aria-label="t('plans.delete')"
+            @click="removePlan"
+          >
+            {{ t('plans.delete') }}
+          </button>
+          <button
+            type="button"
+            class="bg-ink text-paper inline-flex items-center gap-1.5 rounded-md px-4 py-1.5 text-sm font-medium"
+            :disabled="saving"
+            @click="save"
+          >
+            <svg
+              class="h-4 w-4"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.75"
+              aria-hidden="true"
+            >
+              <path d="M7 4h10v16l-5-3-5 3V4z" />
+            </svg>
+            {{ saving ? t('plans.saving') : t('plans.save') }}
           </button>
         </div>
+        <p v-else class="text-muted ml-auto text-sm">{{ startsOn }} ~ {{ endsOn }}</p>
+      </div>
 
-        <div class="flex items-baseline justify-between gap-3">
-          <h2 class="text-lg font-semibold">{{ dayHeading }}</h2>
-          <p class="text-muted text-sm">
-            {{ t('plans.courseCount', { count: selected?.stops.length ?? 0 }) }}
-          </p>
-        </div>
+      <p v-if="error" class="shrink-0 py-2 text-sm text-red-700">{{ error }}</p>
 
-        <h3 class="mt-5 text-sm font-semibold">{{ t('plans.dayCourse', { n: dayIndex + 1 }) }}</h3>
-        <p v-if="!selected || selected.stops.length === 0" class="text-muted mt-3 text-sm">
-          {{ editable ? t('plans.dayEmptyEdit') : t('plans.dayEmpty') }}
-        </p>
-        <ol v-else class="mt-3 space-y-2">
-          <li
-            v-for="(stop, index) in selected.stops"
-            :key="`${stop.source}:${stop.placeId}`"
-            class="border-line flex items-center gap-3 rounded-xl border bg-white px-3 py-3"
+      <div
+        class="grid min-h-0 flex-1 grid-rows-[minmax(0,1fr)_minmax(18rem,42vh)] lg:grid-cols-[26rem_minmax(0,1fr)] lg:grid-rows-1"
+      >
+        <section class="border-line bg-paper min-h-0 overflow-y-auto border-r px-4 py-4">
+          <div
+            v-if="days.length > 1"
+            class="mb-3 flex gap-3 overflow-x-auto text-sm"
+            role="tablist"
           >
-            <img
-              v-if="stop.image"
-              :src="stop.image"
-              alt=""
-              class="h-12 w-12 shrink-0 rounded-lg object-cover"
-            />
-            <span
-              v-else
-              class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm text-white"
-              :class="stop.kind === 'site' ? 'bg-site' : 'bg-ink'"
-            >
-              {{ index + 1 }}
-            </span>
-            <RouterLink :to="placeDetailPath(stop.kind, stop.placeId)" class="min-w-0 flex-1">
-              <p class="truncate text-sm font-semibold">
-                <span v-if="stop.image" class="text-muted mr-1 font-medium">{{ index + 1 }}.</span>
-                {{ stop.name }}
-              </p>
-              <p class="text-muted mt-0.5 truncate text-xs">{{ stopMeta(stop) }}</p>
-            </RouterLink>
-            <div v-if="editable" class="flex shrink-0 items-center gap-1">
-              <button
-                type="button"
-                class="text-muted hover:text-ink px-1 text-sm"
-                :aria-label="t('plans.up')"
-                @click="moveStop(index, -1)"
-              >
-                ↑
-              </button>
-              <button
-                type="button"
-                class="text-muted hover:text-ink px-1 text-sm"
-                :aria-label="t('plans.down')"
-                @click="moveStop(index, 1)"
-              >
-                ↓
-              </button>
-              <button
-                type="button"
-                class="text-muted hover:text-ink px-1 text-base"
-                :aria-label="t('plans.remove')"
-                @click="removeStop(index)"
-              >
-                ×
-              </button>
-            </div>
-          </li>
-        </ol>
-
-        <div v-if="editable" class="mt-6">
-          <h3 class="text-sm font-semibold">{{ t('plans.nearby') }}</h3>
-          <form class="relative mt-3" @submit.prevent>
-            <input
-              v-model="query"
-              class="border-line w-full rounded-full border bg-white px-4 py-2 text-sm"
-              :placeholder="t('plans.searchPlaceholder')"
-              :aria-label="t('plans.addPlace')"
-            />
-          </form>
-          <div class="mt-3 flex flex-wrap gap-2">
             <button
-              v-for="kind in kindOptions"
-              :key="kind.id"
+              v-for="(day, index) in days"
+              :key="day.date"
               type="button"
-              class="rounded-full px-3 py-1 text-sm"
-              :class="kindFilter === kind.id ? 'bg-ink text-paper' : 'border-line border bg-white'"
-              @click="kindFilter = kind.id"
+              role="tab"
+              class="-mb-px border-b-2 pb-2"
+              :class="
+                index === dayIndex ? 'border-ink font-medium' : 'text-muted border-transparent'
+              "
+              :aria-selected="index === dayIndex"
+              @click="dayIndex = index"
             >
-              {{ t(kind.label) }}
+              {{ t('plans.dayLabel', { n: index + 1, date: day.date.slice(5) }) }}
             </button>
           </div>
 
-          <p v-if="dayFull" class="text-muted mt-3 text-xs">{{ t('plans.dayFull') }}</p>
-          <p v-else-if="mapFailed" class="mt-3 text-xs text-red-700">{{ t('plans.mapFailed') }}</p>
-          <p
-            v-else-if="!query.trim() && (!view || catalog.pending.value)"
-            class="text-muted mt-3 text-xs"
-          >
-            {{ t('plans.nearbyLoading') }}
+          <div class="flex items-baseline justify-between gap-3">
+            <h2 class="text-lg font-semibold">{{ dayHeading }}</h2>
+            <p class="text-muted text-sm">
+              {{ t('plans.courseCount', { count: selected?.stops.length ?? 0 }) }}
+            </p>
+          </div>
+
+          <h3 class="mt-5 text-sm font-semibold">
+            {{ t('plans.dayCourse', { n: dayIndex + 1 }) }}
+          </h3>
+          <p v-if="!selected || selected.stops.length === 0" class="text-muted mt-3 text-sm">
+            {{ editable ? t('plans.dayEmptyEdit') : t('plans.dayEmpty') }}
           </p>
-          <p v-else-if="!query.trim() && catalog.error.value" class="mt-3 text-xs text-red-700">
-            {{ t('plans.nearbyFailed') }}
-          </p>
-          <p v-else-if="query.trim() && searching" class="text-muted mt-3 text-xs">
-            {{ t('plans.nearbyLoading') }}
-          </p>
-          <ul v-else-if="listedPlaces.length > 0" class="mt-3 space-y-2">
-            <li v-for="place in listedPlaces" :key="place.globalId">
+          <ol v-else class="mt-3 space-y-2">
+            <li
+              v-for="(stop, index) in selected.stops"
+              :key="`${stop.source}:${stop.placeId}`"
+              class="border-line flex items-center gap-3 rounded-xl border bg-white px-3 py-3"
+            >
               <button
                 type="button"
-                class="border-line hover:bg-cream flex w-full items-center gap-3 rounded-xl border bg-white px-3 py-3 text-left"
-                @click="addPlace(place)"
+                class="flex min-w-0 flex-1 items-center gap-3 text-left"
+                @click="openStop(stop)"
               >
-                <span
-                  class="h-2.5 w-2.5 shrink-0 rounded-full"
-                  :class="place.kind === 'site' ? 'bg-site' : 'bg-ink'"
+                <img
+                  v-if="stop.image"
+                  :src="stop.image"
+                  alt=""
+                  class="h-12 w-12 shrink-0 rounded-lg object-cover"
                 />
-                <span class="min-w-0 flex-1">
-                  <span class="block truncate text-sm font-medium">{{ place.name }}</span>
-                  <span class="text-muted text-xs">
-                    {{ t(place.kind === 'site' ? 'map.kindSite' : 'map.kindMuseum') }}
-                    <template v-if="!query.trim()"> · {{ distanceLabel(place) }}</template>
-                  </span>
-                </span>
                 <span
-                  class="border-line text-ink grid h-8 w-8 shrink-0 place-items-center rounded-full border text-lg leading-none"
-                  aria-hidden="true"
+                  v-else
+                  class="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-sm text-white"
+                  :class="stop.kind === 'site' ? 'bg-site' : 'bg-ink'"
                 >
-                  +
+                  {{ index + 1 }}
+                </span>
+                <span class="min-w-0 flex-1">
+                  <span class="block truncate text-sm font-semibold">
+                    <span v-if="stop.image" class="text-muted mr-1 font-medium"
+                      >{{ index + 1 }}.</span
+                    >
+                    {{ stop.name }}
+                  </span>
+                  <span class="text-muted mt-0.5 block truncate text-xs">{{ stopMeta(stop) }}</span>
                 </span>
               </button>
+              <div v-if="editable" class="flex shrink-0 items-center gap-1">
+                <button
+                  type="button"
+                  class="text-muted hover:text-ink px-1 text-sm"
+                  :aria-label="t('plans.up')"
+                  @click="moveStop(index, -1)"
+                >
+                  ↑
+                </button>
+                <button
+                  type="button"
+                  class="text-muted hover:text-ink px-1 text-sm"
+                  :aria-label="t('plans.down')"
+                  @click="moveStop(index, 1)"
+                >
+                  ↓
+                </button>
+                <button
+                  type="button"
+                  class="text-muted hover:text-ink px-1 text-base"
+                  :aria-label="t('plans.remove')"
+                  @click="removeStop(index)"
+                >
+                  ×
+                </button>
+              </div>
             </li>
-          </ul>
-          <p v-else-if="query.trim()" class="text-muted mt-3 text-xs">{{ t('plans.noResults') }}</p>
-          <p v-else class="text-muted mt-3 text-xs">{{ t('plans.nearbyEmpty') }}</p>
-        </div>
-      </section>
-      <section class="stripe-light relative min-h-0">
-        <PlanRouteMap
-          :stops="mapStops"
-          :candidates="mapCandidates"
-          :focus="focus"
-          :on-date="selected?.date ?? ''"
-          :pickable="editable"
-          @view="onView"
-          @pick="addPlace"
-          @failed="mapFailed = true"
-        />
-      </section>
+          </ol>
+
+          <div v-if="editable" class="mt-6">
+            <h3 class="text-sm font-semibold">{{ t('plans.nearby') }}</h3>
+            <form class="relative mt-3" @submit.prevent>
+              <input
+                v-model="query"
+                class="border-line w-full rounded-full border bg-white px-4 py-2 text-sm"
+                :placeholder="t('plans.searchPlaceholder')"
+                :aria-label="t('plans.addPlace')"
+              />
+            </form>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button
+                v-for="kind in kindOptions"
+                :key="kind.id"
+                type="button"
+                class="rounded-full px-3 py-1 text-sm"
+                :class="
+                  kindFilter === kind.id ? 'bg-ink text-paper' : 'border-line border bg-white'
+                "
+                @click="kindFilter = kind.id"
+              >
+                {{ t(kind.label) }}
+              </button>
+            </div>
+
+            <p v-if="dayFull" class="text-muted mt-3 text-xs">{{ t('plans.dayFull') }}</p>
+            <p v-else-if="mapFailed" class="mt-3 text-xs text-red-700">
+              {{ t('plans.mapFailed') }}
+            </p>
+            <p
+              v-else-if="!query.trim() && (!view || catalog.pending.value)"
+              class="text-muted mt-3 text-xs"
+            >
+              {{ t('plans.nearbyLoading') }}
+            </p>
+            <p v-else-if="!query.trim() && catalog.error.value" class="mt-3 text-xs text-red-700">
+              {{ t('plans.nearbyFailed') }}
+            </p>
+            <p v-else-if="query.trim() && searching" class="text-muted mt-3 text-xs">
+              {{ t('plans.nearbyLoading') }}
+            </p>
+            <ul v-else-if="listedPlaces.length > 0" class="mt-3 space-y-2">
+              <li v-for="place in listedPlaces" :key="place.globalId">
+                <div
+                  class="border-line hover:bg-cream flex w-full items-center gap-3 rounded-xl border bg-white px-3 py-3"
+                >
+                  <button
+                    type="button"
+                    class="flex min-w-0 flex-1 items-center gap-3 text-left"
+                    @click="openPlace(place)"
+                  >
+                    <span
+                      class="h-2.5 w-2.5 shrink-0 rounded-full"
+                      :class="place.kind === 'site' ? 'bg-site' : 'bg-ink'"
+                    />
+                    <span class="min-w-0 flex-1">
+                      <span class="block truncate text-sm font-medium">{{ place.name }}</span>
+                      <span class="text-muted text-xs">
+                        {{ t(place.kind === 'site' ? 'map.kindSite' : 'map.kindMuseum') }}
+                        <template v-if="!query.trim()"> · {{ distanceLabel(place) }}</template>
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    class="border-line text-ink grid h-8 w-8 shrink-0 place-items-center rounded-full border text-lg leading-none"
+                    :aria-label="t('plans.addToDay')"
+                    @click="openPlace(place)"
+                  >
+                    +
+                  </button>
+                </div>
+              </li>
+            </ul>
+            <p v-else-if="query.trim()" class="text-muted mt-3 text-xs">
+              {{ t('plans.noResults') }}
+            </p>
+            <p v-else class="text-muted mt-3 text-xs">{{ t('plans.nearbyEmpty') }}</p>
+          </div>
+        </section>
+        <section class="stripe-light relative min-h-0">
+          <PlanRouteMap
+            :stops="mapStops"
+            :candidates="mapCandidates"
+            :focus="focus"
+            :on-date="selected?.date ?? ''"
+            :pickable="editable"
+            @view="onView"
+            @select="onMapSelect"
+            @failed="mapFailed = true"
+          />
+          <aside
+            v-if="preview"
+            class="border-line absolute inset-y-0 right-0 z-20 flex w-[min(20rem,100%)] flex-col border-l bg-white shadow-lg"
+          >
+            <div class="flex items-center justify-between gap-2 px-4 py-3">
+              <p class="text-muted text-xs">
+                {{ t(preview.kind === 'site' ? 'map.kindSite' : 'map.kindMuseum') }}
+              </p>
+              <button
+                type="button"
+                class="text-muted hover:text-ink text-sm"
+                @click="preview = null"
+              >
+                {{ t('plans.previewClose') }}
+              </button>
+            </div>
+            <img
+              v-if="preview.image"
+              :src="preview.image"
+              alt=""
+              class="h-40 w-full object-cover"
+            />
+            <div
+              v-else
+              class="stripe-light text-muted flex h-40 items-center justify-center text-sm"
+            >
+              {{ t('exhibitions.noImage') }}
+            </div>
+            <div class="min-h-0 flex-1 overflow-y-auto px-4 py-4">
+              <h2 class="text-lg font-semibold">{{ preview.name }}</h2>
+              <p class="text-muted mt-2 text-sm">{{ previewHours }}</p>
+              <p v-if="previewInDay" class="text-muted mt-3 text-sm">
+                {{ t('plans.alreadyAdded') }}
+              </p>
+              <p v-else-if="dayFull && editable" class="text-muted mt-3 text-sm">
+                {{ t('plans.dayFull') }}
+              </p>
+              <button
+                v-else-if="editable && preview.candidate"
+                type="button"
+                class="bg-ink text-paper mt-4 inline-flex min-h-10 items-center rounded-md px-4 text-sm font-medium"
+                @click="addPreview"
+              >
+                {{ t('plans.addToDay') }}
+              </button>
+              <RouterLink
+                :to="placeDetailPath(preview.kind, preview.placeId)"
+                class="text-ink mt-4 block text-sm underline underline-offset-4"
+              >
+                {{ t('plans.openDetail') }}
+              </RouterLink>
+            </div>
+          </aside>
+        </section>
+      </div>
     </div>
   </div>
 </template>
