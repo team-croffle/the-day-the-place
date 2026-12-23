@@ -80,9 +80,25 @@ describe('CatalogDetailService', () => {
     await expect(service.read(summary.id)).resolves.toMatchObject({ description: '상세' });
     await waitFor(async () => (await store.placeDetail(summary.id))?.description === '새 상세');
   });
+
+  it('목록 몫을 빼고 300번이 안 남으면 오래된 상세를 갱신하지 않는다', async () => {
+    const { service, store, tour } = await setup(299);
+    await store.putPlaceDetail({
+      detail,
+      savedAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString(),
+      modifiedtime: '20261201000000',
+      heritageAt: new Date().toISOString(),
+    });
+    await expect(service.read(summary.id)).resolves.toMatchObject({ description: '상세' });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 200);
+    });
+    expect(tour.getByContentId).not.toHaveBeenCalled();
+    await expect(store.placeDetail(summary.id)).resolves.toMatchObject({ description: '상세' });
+  });
 });
 
-async function setup(): Promise<{
+async function setup(remaining = 900): Promise<{
   service: CatalogDetailService;
   store: CatalogStore;
   tour: { getByContentId: jest.Mock };
@@ -95,7 +111,7 @@ async function setup(): Promise<{
   const tour = { getByContentId: jest.fn() };
   const heritage = { findForPlace: jest.fn().mockResolvedValue([]) };
   const quota = {
-    remaining: jest.fn().mockResolvedValue(900),
+    remaining: jest.fn().mockResolvedValue(remaining),
     stopToday: jest.fn(),
   };
   const service = new CatalogDetailService(store, tour, heritage, quota);

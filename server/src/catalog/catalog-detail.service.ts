@@ -19,6 +19,8 @@ const DETAIL_FRESH_MS = 30 * 24 * 60 * 60 * 1000;
 const HERITAGE_RETRY_MS = 24 * 60 * 60 * 1000;
 const FAILURE_MEMORY_MS = 10 * 60 * 1000;
 const DETAIL_CALLS = 3;
+/** 목록 몫을 뺀 뒤에도 이만큼 남아 있어야 오래된 상세를 갱신한다. */
+const DETAIL_REFRESH_MIN_REMAINING = 300;
 
 /** 상세는 처음 열 때 받아 KV에 넣고, 이후에는 저장된 값을 바로 준다. */
 export class CatalogDetailService {
@@ -80,7 +82,7 @@ export class CatalogDetailService {
         await this.refreshHeritage(stored);
         return;
       }
-      if (this.firstOpens > 0 || (await this.quota.remaining()) < DETAIL_CALLS) {
+      if (this.firstOpens > 0 || (await this.quota.remaining()) < DETAIL_REFRESH_MIN_REMAINING) {
         return;
       }
       await this.fetchAndStore(summary, stored);
