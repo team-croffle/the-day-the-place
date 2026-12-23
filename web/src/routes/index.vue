@@ -6,6 +6,7 @@ import { RouterLink } from 'vue-router';
 
 import BrandMark from '@/components/BrandMark.vue';
 import ExhibitionCard from '@/components/exhibitions/ExhibitionCard.vue';
+import HomeCourseExample from '@/components/home/HomeCourseExample.vue';
 import HomeSearch from '@/components/home/HomeSearch.vue';
 import Skeleton from '@/components/Skeleton.vue';
 import { apiFetch } from '@/composables/useApi';
@@ -117,17 +118,6 @@ function releaseHero(event: MouseEvent | FocusEvent): void {
   armHeroTimer();
 }
 const siteSlots = 4;
-const courseStops = [
-  { name: 'home.courseStop1', time: '10:30' },
-  { name: 'home.courseStop2', time: '12:00' },
-  { name: 'home.courseStop3', time: '14:00' },
-  { name: 'home.courseStop4', time: '16:30' },
-] as const;
-const courseOthers = [
-  { title: 'home.courseOther1', meta: 'home.courseOther1Meta' },
-  { title: 'home.courseOther2', meta: 'home.courseOther2Meta' },
-  { title: 'home.courseOther3', meta: 'home.courseOther3Meta' },
-] as const;
 const eraTabs = [
   'home.eraAll',
   'home.eraThree',
@@ -299,71 +289,7 @@ const eras = [
       </ul>
     </section>
 
-    <section class="border-line bg-paper border-y">
-      <div class="mx-auto flex max-w-[1200px] flex-col gap-8 px-6 py-20">
-        <div class="flex flex-wrap items-end justify-between gap-4">
-          <div class="flex max-w-[620px] flex-col gap-2">
-            <h2 class="text-[1.875rem] font-semibold tracking-tight">
-              {{ t('home.courseTitle') }}
-            </h2>
-            <p class="text-muted text-[1.0625rem]">{{ t('home.courseLead') }}</p>
-          </div>
-          <RouterLink
-            to="/plans/new"
-            class="bg-gold text-ink hover:bg-gold-hover inline-flex min-h-[52px] items-center rounded-md px-5 text-[1.0625rem] font-semibold"
-          >
-            {{ t('home.courseCta') }}
-          </RouterLink>
-        </div>
-        <div class="flex flex-wrap gap-6">
-          <article
-            class="border-line flex min-w-0 flex-[1_1_460px] flex-col gap-5 rounded-lg border bg-white p-7 shadow-sm"
-          >
-            <div>
-              <p class="text-bronze text-sm font-semibold">
-                {{ t('home.courseExample') }}
-                <span aria-hidden="true"> · </span>
-                {{ t('home.courseExamplePlace') }}
-              </p>
-              <h3 class="mt-1 text-[1.375rem] font-semibold">{{ t('home.courseExampleTitle') }}</h3>
-            </div>
-            <ol class="flex flex-col gap-3">
-              <li
-                v-for="(stop, index) in courseStops"
-                :key="stop.name"
-                class="flex items-center gap-3.5"
-              >
-                <span
-                  class="grid size-9 shrink-0 place-items-center rounded-full text-base font-semibold"
-                  :class="index === 0 ? 'bg-ink text-paper' : 'bg-site text-white'"
-                >
-                  {{ index + 1 }}
-                </span>
-                <span class="min-w-0 flex-1 text-[1.0625rem] font-semibold">{{
-                  t(stop.name)
-                }}</span>
-                <span class="text-muted text-[0.9375rem]">{{ stop.time }}</span>
-              </li>
-            </ol>
-          </article>
-          <div class="flex min-w-0 flex-[1_1_400px] flex-col gap-3.5">
-            <h3 class="text-xl font-semibold">{{ t('home.courseOthers') }}</h3>
-            <ul class="flex flex-col gap-3.5">
-              <li v-for="item in courseOthers" :key="item.title">
-                <div class="bg-cream flex items-center gap-4 rounded-lg p-3.5">
-                  <div class="stripe-light size-[88px] shrink-0 rounded-md"></div>
-                  <div class="min-w-0">
-                    <p class="text-gold text-[0.6875rem]">{{ t('home.courseExample') }}</p>
-                    <p class="truncate text-[1.0625rem] font-semibold">{{ t(item.title) }}</p>
-                    <p class="text-muted text-sm">{{ t(item.meta) }}</p>
-                  </div>
-                </div>
-              </li>
-            </ul>
-          </div>
-        </div>
-      </div>
-    </section>
+    <HomeCourseExample />
 
     <section class="bg-ink text-paper mb-20">
       <div class="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 py-20">
