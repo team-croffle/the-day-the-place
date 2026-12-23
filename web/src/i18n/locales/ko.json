@@ -333,7 +333,8 @@
     "visitNeedsReview": "후기는 나중에 쓸 수 있습니다",
     "unverifiedReview": "도착 인증 없는 후기",
     "emptyFavorites": "관심등록한 장소가 없습니다.",
-    "removeFavorite": "관심 해제"
+    "removeFavorite": "관심 해제",
+    "loadFailed": "목록을 불러오지 못했습니다."
   },
   "admin": {
     "home": "홈",

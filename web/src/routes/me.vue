@@ -27,6 +27,11 @@ const favorites = ref<FavoriteItem[]>([]);
 const plans = ref<PlanCard[]>([]);
 const visits = ref<VisitItem[]>([]);
 const myReviews = ref<ReviewItem[]>([]);
+const minePending = ref(true);
+const favoritesFailed = ref(false);
+const visitsFailed = ref(false);
+const reviewsFailed = ref(false);
+const plansFailed = ref(false);
 const favoriteCount = computed(() => favorites.value.length);
 const transportLabel: Record<PlanTransport, string> = {
   car: 'plans.transportCar',
@@ -38,15 +43,26 @@ const visitCount = computed(
 );
 const reviewCount = computed(() => myReviews.value.length);
 const unverifiedReviews = computed(() => myReviews.value.filter((item) => !item.visitId));
+const visitsTabFailed = computed(() => visitsFailed.value || reviewsFailed.value);
 const tabs = computed(() => [
-  { id: 'plans' as const, label: 'me.tabPlans', count: plans.value.length },
+  {
+    id: 'plans' as const,
+    label: 'me.tabPlans',
+    count: plansFailed.value ? '—' : String(plans.value.length),
+  },
   {
     id: 'visits' as const,
     label: 'me.tabVisits',
-    count: visits.value.length + unverifiedReviews.value.length,
+    count: visitsTabFailed.value
+      ? '—'
+      : String(visits.value.length + unverifiedReviews.value.length),
   },
-  { id: 'favorites' as const, label: 'me.tabFavorites', count: favoriteCount.value },
-  { id: 'alerts' as const, label: 'me.tabAlerts', count: 0 },
+  {
+    id: 'favorites' as const,
+    label: 'me.tabFavorites',
+    count: favoritesFailed.value ? '—' : String(favoriteCount.value),
+  },
+  { id: 'alerts' as const, label: 'me.tabAlerts', count: '0' },
 ]);
 
 const user = computed(() => session.value.data?.user ?? null);
@@ -73,16 +89,38 @@ watch(
 );
 
 async function loadMine(): Promise<void> {
-  const [favoriteRows, visitRows, reviewRows, planRows] = await Promise.all([
-    apiFetch<FavoriteItem[]>(`/${API_ROUTES.FAVORITES}`).catch(() => [] as FavoriteItem[]),
-    apiFetch<VisitItem[]>(`/${API_ROUTES.VISITS}`).catch(() => [] as VisitItem[]),
-    apiFetch<ReviewItem[]>(`/${API_ROUTES.REVIEWS}/mine`).catch(() => [] as ReviewItem[]),
-    apiFetch<PlanCard[]>(`/${API_ROUTES.PLANS}/mine`).catch(() => [] as PlanCard[]),
+  minePending.value = true;
+  favoritesFailed.value = false;
+  visitsFailed.value = false;
+  reviewsFailed.value = false;
+  plansFailed.value = false;
+  const [favoriteResult, visitResult, reviewResult, planResult] = await Promise.allSettled([
+    apiFetch<FavoriteItem[]>(`/${API_ROUTES.FAVORITES}`),
+    apiFetch<VisitItem[]>(`/${API_ROUTES.VISITS}`),
+    apiFetch<ReviewItem[]>(`/${API_ROUTES.REVIEWS}/mine`),
+    apiFetch<PlanCard[]>(`/${API_ROUTES.PLANS}/mine`),
   ]);
-  favorites.value = favoriteRows;
-  plans.value = planRows;
-  visits.value = visitRows;
-  myReviews.value = reviewRows;
+  if (favoriteResult.status === 'fulfilled') favorites.value = favoriteResult.value;
+  else {
+    favoritesFailed.value = true;
+    favorites.value = [];
+  }
+  if (visitResult.status === 'fulfilled') visits.value = visitResult.value;
+  else {
+    visitsFailed.value = true;
+    visits.value = [];
+  }
+  if (reviewResult.status === 'fulfilled') myReviews.value = reviewResult.value;
+  else {
+    reviewsFailed.value = true;
+    myReviews.value = [];
+  }
+  if (planResult.status === 'fulfilled') plans.value = planResult.value;
+  else {
+    plansFailed.value = true;
+    plans.value = [];
+  }
+  minePending.value = false;
 }
 
 async function removeFavorite(item: FavoriteItem): Promise<void> {
@@ -155,31 +193,37 @@ async function logout(): Promise<void> {
           <p class="text-muted text-xs">{{ t('me.exploreRate') }}</p>
           <p class="mt-2 text-3xl font-semibold">0<span class="text-xl font-medium">%</span></p>
           <p class="text-muted mt-2 text-xs">
-            {{ visitCount === 0 ? t('me.exploreDetail') : t('me.explorePending') }}
+            {{
+              visitsFailed
+                ? t('me.loadFailed')
+                : visitCount === 0
+                  ? t('me.exploreDetail')
+                  : t('me.explorePending')
+            }}
           </p>
         </div>
         <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
           <p class="text-muted text-xs">{{ t('me.visited') }}</p>
           <p class="mt-2 text-3xl font-semibold">
-            {{ t('me.placeCount', { count: visitCount }) }}
+            {{ visitsFailed ? '—' : t('me.placeCount', { count: visitCount }) }}
           </p>
         </div>
         <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
           <p class="text-muted text-xs">{{ t('me.reviews') }}</p>
           <p class="mt-2 text-3xl font-semibold">
-            {{ t('me.itemCount', { count: reviewCount }) }}
+            {{ reviewsFailed ? '—' : t('me.itemCount', { count: reviewCount }) }}
           </p>
         </div>
         <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
           <p class="text-muted text-xs">{{ t('me.plansMade') }}</p>
           <p class="mt-2 text-3xl font-semibold">
-            {{ t('me.itemCount', { count: plans.length }) }}
+            {{ plansFailed ? '—' : t('me.itemCount', { count: plans.length }) }}
           </p>
         </div>
         <div class="px-6 py-5 lg:border-l lg:border-[#eee6da]">
           <p class="text-muted text-xs">{{ t('me.favorites') }}</p>
           <p class="mt-2 text-3xl font-semibold">
-            {{ t('me.placeCount', { count: favoriteCount }) }}
+            {{ favoritesFailed ? '—' : t('me.placeCount', { count: favoriteCount }) }}
           </p>
         </div>
       </section>
@@ -208,89 +252,133 @@ async function logout(): Promise<void> {
           </div>
 
           <div v-if="tab === 'plans'" class="mt-4 bg-white shadow-sm">
-            <ul v-if="plans.length > 0" class="divide-y divide-[#e6dfd2]">
-              <li v-for="plan in plans" :key="plan.id">
-                <RouterLink :to="`/plans/${plan.id}`" class="block px-6 py-4">
-                  <p class="font-medium">{{ plan.title }}</p>
-                  <p class="text-muted mt-1 text-sm">
-                    {{ plan.startsOn }} – {{ plan.endsOn }} ·
-                    {{
-                      plan.firstStopName && plan.stopCount > 1
-                        ? t('plans.stopMore', {
-                            name: plan.firstStopName,
-                            count: plan.stopCount - 1,
-                          })
-                        : plan.firstStopName || t('plans.stopCount', { count: plan.stopCount })
-                    }}
-                    · {{ t(transportLabel[plan.transport]) }}
-                  </p>
+            <div v-if="minePending" class="space-y-3 px-6 py-8" aria-busy="true">
+              <p class="sr-only">{{ t('me.loading') }}</p>
+              <Skeleton class="h-16" />
+              <Skeleton class="h-16" />
+            </div>
+            <p v-else-if="plansFailed" class="text-muted px-6 py-12 text-center text-sm">
+              {{ t('me.loadFailed') }}
+            </p>
+            <template v-else>
+              <ul v-if="plans.length > 0" class="divide-y divide-[#e6dfd2]">
+                <li v-for="plan in plans" :key="plan.id">
+                  <RouterLink :to="`/plans/${plan.id}`" class="block px-6 py-4">
+                    <p class="font-medium">{{ plan.title }}</p>
+                    <p class="text-muted mt-1 text-sm">
+                      {{ plan.startsOn }} – {{ plan.endsOn }} ·
+                      {{
+                        plan.firstStopName && plan.stopCount > 1
+                          ? t('plans.stopMore', {
+                              name: plan.firstStopName,
+                              count: plan.stopCount - 1,
+                            })
+                          : plan.firstStopName || t('plans.stopCount', { count: plan.stopCount })
+                      }}
+                      · {{ t(transportLabel[plan.transport]) }}
+                    </p>
+                  </RouterLink>
+                </li>
+              </ul>
+              <div class="px-6 py-12 text-center">
+                <p v-if="plans.length === 0" class="text-muted text-sm">{{ t('me.emptyPlans') }}</p>
+                <RouterLink
+                  to="/plans/new"
+                  class="bg-gold text-ink hover:bg-gold-hover mt-4 inline-flex rounded-md px-4 py-2 text-sm font-medium"
+                >
+                  {{ t('me.newPlan') }}
                 </RouterLink>
+              </div>
+            </template>
+          </div>
+          <div v-else-if="tab === 'visits'">
+            <div
+              v-if="minePending"
+              class="mt-4 space-y-3 bg-white px-6 py-8 shadow-sm"
+              aria-busy="true"
+            >
+              <p class="sr-only">{{ t('me.loading') }}</p>
+              <Skeleton class="h-16" />
+              <Skeleton class="h-16" />
+            </div>
+            <p
+              v-else-if="visitsTabFailed"
+              class="text-muted mt-4 bg-white px-6 py-12 text-center text-sm shadow-sm"
+            >
+              {{ t('me.loadFailed') }}
+            </p>
+            <ul
+              v-else-if="visits.length > 0 || unverifiedReviews.length > 0"
+              class="mt-4 divide-y divide-[#e6dfd2] bg-white shadow-sm"
+            >
+              <li v-for="item in visits" :key="item.id" class="px-6 py-4">
+                <RouterLink :to="placeDetailPath(item.kind, item.placeId)" class="font-medium">
+                  {{ item.name }}
+                </RouterLink>
+                <p class="text-muted mt-1 text-sm">
+                  {{ item.visitedAt.slice(0, 10) }}
+                  ·
+                  {{ item.reviewId ? t('me.visitReviewed') : t('me.visitNeedsReview') }}
+                </p>
+              </li>
+              <li v-for="item in unverifiedReviews" :key="item.id" class="px-6 py-4">
+                <RouterLink :to="placeDetailPath(item.kind, item.placeId)" class="font-medium">
+                  {{ item.name }}
+                </RouterLink>
+                <p class="text-muted mt-1 text-sm">{{ t('me.unverifiedReview') }}</p>
+                <p class="mt-1 line-clamp-2 text-sm">{{ item.body }}</p>
               </li>
             </ul>
-            <div class="px-6 py-12 text-center">
-              <p v-if="plans.length === 0" class="text-muted text-sm">{{ t('me.emptyPlans') }}</p>
-              <RouterLink
-                to="/plans/new"
-                class="bg-gold text-ink hover:bg-gold-hover mt-4 inline-flex rounded-md px-4 py-2 text-sm font-medium"
-              >
-                {{ t('me.newPlan') }}
-              </RouterLink>
-            </div>
+            <p v-else class="text-muted mt-4 bg-white px-6 py-12 text-center text-sm shadow-sm">
+              {{ t('me.emptyVisits') }}
+            </p>
           </div>
-          <ul
-            v-else-if="tab === 'visits' && (visits.length > 0 || unverifiedReviews.length > 0)"
-            class="mt-4 divide-y divide-[#e6dfd2] bg-white shadow-sm"
-          >
-            <li v-for="item in visits" :key="item.id" class="px-6 py-4">
-              <RouterLink :to="placeDetailPath(item.kind, item.placeId)" class="font-medium">
-                {{ item.name }}
-              </RouterLink>
-              <p class="text-muted mt-1 text-sm">
-                {{ item.visitedAt.slice(0, 10) }}
-                ·
-                {{ item.reviewId ? t('me.visitReviewed') : t('me.visitNeedsReview') }}
-              </p>
-            </li>
-            <li v-for="item in unverifiedReviews" :key="item.id" class="px-6 py-4">
-              <RouterLink :to="placeDetailPath(item.kind, item.placeId)" class="font-medium">
-                {{ item.name }}
-              </RouterLink>
-              <p class="text-muted mt-1 text-sm">{{ t('me.unverifiedReview') }}</p>
-              <p class="mt-1 line-clamp-2 text-sm">{{ item.body }}</p>
-            </li>
-          </ul>
-          <ul
-            v-else-if="tab === 'favorites' && favorites.length > 0"
-            class="mt-4 divide-y divide-[#e6dfd2] bg-white shadow-sm"
-          >
-            <li
-              v-for="item in favorites"
-              :key="`${item.source}:${item.placeId}`"
-              class="flex items-center justify-between gap-4 px-6 py-4"
+          <div v-else-if="tab === 'favorites'">
+            <div
+              v-if="minePending"
+              class="mt-4 space-y-3 bg-white px-6 py-8 shadow-sm"
+              aria-busy="true"
             >
-              <RouterLink
-                :to="placeDetailPath(item.kind, item.placeId)"
-                class="min-w-0 truncate font-medium"
+              <p class="sr-only">{{ t('me.loading') }}</p>
+              <Skeleton class="h-16" />
+              <Skeleton class="h-16" />
+            </div>
+            <p
+              v-else-if="favoritesFailed"
+              class="text-muted mt-4 bg-white px-6 py-12 text-center text-sm shadow-sm"
+            >
+              {{ t('me.loadFailed') }}
+            </p>
+            <ul
+              v-else-if="favorites.length > 0"
+              class="mt-4 divide-y divide-[#e6dfd2] bg-white shadow-sm"
+            >
+              <li
+                v-for="item in favorites"
+                :key="`${item.source}:${item.placeId}`"
+                class="flex items-center justify-between gap-4 px-6 py-4"
               >
-                {{ item.name }}
-              </RouterLink>
-              <button
-                type="button"
-                class="text-muted shrink-0 text-sm"
-                @click="removeFavorite(item)"
-              >
-                {{ t('me.removeFavorite') }}
-              </button>
-            </li>
-          </ul>
+                <RouterLink
+                  :to="placeDetailPath(item.kind, item.placeId)"
+                  class="min-w-0 truncate font-medium"
+                >
+                  {{ item.name }}
+                </RouterLink>
+                <button
+                  type="button"
+                  class="text-muted shrink-0 text-sm"
+                  @click="removeFavorite(item)"
+                >
+                  {{ t('me.removeFavorite') }}
+                </button>
+              </li>
+            </ul>
+            <p v-else class="text-muted mt-4 bg-white px-6 py-12 text-center text-sm shadow-sm">
+              {{ t('me.emptyFavorites') }}
+            </p>
+          </div>
           <p v-else class="text-muted mt-4 bg-white px-6 py-12 text-center text-sm shadow-sm">
-            {{
-              tab === 'visits'
-                ? t('me.emptyVisits')
-                : tab === 'favorites'
-                  ? t('me.emptyFavorites')
-                  : t('me.emptyAlerts')
-            }}
+            {{ t('me.emptyAlerts') }}
           </p>
         </div>
 

@@ -333,7 +333,8 @@
     "visitNeedsReview": "You can write the review later",
     "unverifiedReview": "Review without a check-in",
     "emptyFavorites": "No places of interest yet.",
-    "removeFavorite": "Remove"
+    "removeFavorite": "Remove",
+    "loadFailed": "Could not load this list."
   },
   "admin": {
     "home": "Home",
