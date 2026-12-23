@@ -8,11 +8,6 @@ export const WORKER_STALE_MS = 24 * 60 * 60 * 1000;
 export const WORKER_POLL_MS = 15_000;
 /** 목록 갱신이 실패한 뒤 전국 목록을 다시 부르기까지. 10분에서 30분 사이다. */
 export const WORKER_FAILURE_WAIT_MS = 15 * 60 * 1000;
-export const DETAIL_REFRESH_PER_RUN = 400;
-export const DETAIL_ATTEMPTS = 3;
-export const DETAIL_GAP_MS = 500;
-export const LOCK_TTL_MS = 30_000;
-export const LOCK_REFRESH_MS = 10_000;
 
 export function nextWorkerRun(input: {
   now: Date;
@@ -61,37 +56,6 @@ export function workerRetryMs(attempt: WorkerAttempt, warmed: boolean): number {
   return WORKER_POLL_MS;
 }
 
-/** 없는 상세를 먼저 읽고, 있는 상세는 날짜마다 일부만 다시 읽는다. 목록에서 빠진 번호만 지운다. */
-export function planDetailWork(
-  placeIds: readonly string[],
-  storedIds: readonly string[],
-  refreshCount: number,
-  dayIndex: number,
-): { fetchIds: string[]; deleteIds: string[] } {
-  const places = new Set(placeIds);
-  const stored = new Set(storedIds);
-  const missing = placeIds.filter((id) => !stored.has(id));
-  const existing = placeIds.filter((id) => stored.has(id));
-  return {
-    fetchIds: [...missing, ...rotate(existing, dayIndex, refreshCount)],
-    deleteIds: storedIds.filter((id) => !places.has(id)),
-  };
-}
-
-export function seoulDayIndex(now: Date): number {
-  const date = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Seoul' }).format(now);
-  return Math.floor(Date.parse(`${date}T00:00:00Z`) / WORKER_STALE_MS);
-}
-
-export function isTourRateLimited(error: unknown): boolean {
-  const message = error instanceof Error ? error.message : String(error);
-  return message.includes('HTTP 429') || message.includes('LIMITED_NUMBER_OF_SERVICE_REQUESTS');
-}
-
-export function retryDetail(attempt: number, error: unknown): boolean {
-  return attempt < DETAIL_ATTEMPTS && isTourRateLimited(error);
-}
-
 /** 문화 키나 장소 키가 없으면 특별전 키를 건드리지 않는다. */
 export function ingestExhibitionPlan(input: {
   culture: readonly Exhibition[] | null;
@@ -105,22 +69,6 @@ export function ingestExhibitionPlan(input: {
     action: 'replace',
     rows: mergeExhibitionCatalog(input.stored, input.culture, input.places),
   };
-}
-
-function rotate(ids: readonly string[], dayIndex: number, count: number): string[] {
-  if (ids.length === 0 || count <= 0) {
-    return [];
-  }
-  const start = ((dayIndex % ids.length) + ids.length) % ids.length;
-  const take = Math.min(count, ids.length);
-  const picked: string[] = [];
-  for (let index = 0; index < take; index += 1) {
-    const id = ids[(start + index) % ids.length];
-    if (id !== undefined) {
-      picked.push(id);
-    }
-  }
-  return picked;
 }
 
 function seoulHour(now: Date, hour: number): Date {

@@ -1,11 +1,8 @@
 import type { Exhibition, PlaceSummary } from '@nest-vue/shared';
 
 import {
-  DETAIL_ATTEMPTS,
   ingestExhibitionPlan,
   nextWorkerRun,
-  planDetailWork,
-  retryDetail,
   keepWarmRetry,
   workerRetryMs,
   workerSleepMs,
@@ -89,28 +86,6 @@ describe('nextWorkerRun', () => {
         lastSuccess,
       }).runNow,
     ).toBe(true);
-  });
-});
-
-describe('planDetailWork', () => {
-  it('없는 상세를 먼저 읽고, 이번 차례가 아닌 상세는 지우지 않는다', () => {
-    const plan = planDetailWork(['m', 'a', 'b'], ['a', 'b', 'gone'], 1, 0);
-    expect(plan.fetchIds).toEqual(['m', 'a']);
-    expect(plan.deleteIds).toEqual(['gone']);
-  });
-
-  it('있는 상세는 날짜마다 시작 위치가 바뀐다', () => {
-    expect(planDetailWork(['a', 'b', 'c'], ['a', 'b', 'c'], 1, 1).fetchIds).toEqual(['b']);
-  });
-});
-
-describe('retryDetail', () => {
-  const limited = new Error('TourAPI HTTP 429: LIMITED_NUMBER_OF_SERVICE_REQUESTS_PER_SECOND');
-
-  it('초당 제한은 정한 횟수까지만 다시 시도한다', () => {
-    expect(retryDetail(1, limited)).toBe(true);
-    expect(retryDetail(DETAIL_ATTEMPTS, limited)).toBe(false);
-    expect(retryDetail(1, new Error('TourAPI HTTP 500'))).toBe(false);
   });
 });
 
