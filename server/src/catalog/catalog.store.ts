@@ -130,15 +130,17 @@ export class CatalogStore {
       return null;
     }
     const parsed = this.parse<StoredPlaceDetail | PlaceDetail>(raw);
-    if ('detail' in parsed && parsed.detail) {
-      return parsed;
-    }
-    return {
-      detail: parsed as PlaceDetail,
-      savedAt: new Date(0).toISOString(),
-      modifiedtime: null,
-      heritageAt: null,
-    };
+    const record =
+      'detail' in parsed && parsed.detail
+        ? parsed
+        : {
+            detail: parsed as PlaceDetail,
+            savedAt: new Date(0).toISOString(),
+            modifiedtime: null,
+            heritageAt: null,
+          };
+    this.rememberDetail(id, record);
+    return record;
   }
 
   async placeDetail(id: string): Promise<PlaceDetail | null> {
