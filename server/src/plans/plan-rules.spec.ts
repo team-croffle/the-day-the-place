@@ -5,6 +5,7 @@ import {
   isListedPlan,
   nearbyPlanPlaces,
   planDays,
+  isPlanTransport,
   planTitle,
   planVisitOnDate,
 } from '@nest-vue/shared';
@@ -42,6 +43,15 @@ describe('isListedPlan', () => {
     expect(isListedPlan('public')).toBe(true);
     expect(isListedPlan('link')).toBe(false);
     expect(isListedPlan('private')).toBe(false);
+  });
+});
+
+describe('isPlanTransport', () => {
+  it('자동차·대중교통·도보만 받는다', () => {
+    expect(isPlanTransport('car')).toBe(true);
+    expect(isPlanTransport('transit')).toBe(true);
+    expect(isPlanTransport('walk')).toBe(true);
+    expect(isPlanTransport('bike')).toBe(false);
   });
 });
 

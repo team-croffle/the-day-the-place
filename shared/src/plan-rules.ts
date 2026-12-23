@@ -1,5 +1,10 @@
 import { haversineMeters } from './geo';
-import { PLAN_VISIBILITIES, type PlanVisibility } from './types/plan';
+import {
+  PLAN_TRANSPORTS,
+  PLAN_VISIBILITIES,
+  type PlanTransport,
+  type PlanVisibility,
+} from './types/plan';
 
 export const MAX_PLAN_DAYS = 14;
 export const MAX_STOPS_PER_DAY = 12;
@@ -59,6 +64,10 @@ export function planTitle(raw: string): string | null {
 
 export function isPlanVisibility(value: string): value is PlanVisibility {
   return (PLAN_VISIBILITIES as readonly string[]).includes(value);
+}
+
+export function isPlanTransport(value: string): value is PlanTransport {
+  return (PLAN_TRANSPORTS as readonly string[]).includes(value);
 }
 
 /** 공개 목록에 올릴 계획만 true. 링크 공개는 주소가 있는 사람만 본다. */

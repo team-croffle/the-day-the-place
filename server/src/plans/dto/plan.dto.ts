@@ -1,7 +1,9 @@
 import {
   PLACE_SOURCES,
+  PLAN_TRANSPORTS,
   PLAN_VISIBILITIES,
   type PlaceSource,
+  type PlanTransport,
   type PlanVisibility,
   type SavePlanPayload,
   type SavePlanStopPayload,
@@ -32,6 +34,9 @@ export class SavePlanDto implements SavePlanPayload {
 
   @IsIn(PLAN_VISIBILITIES)
   visibility!: PlanVisibility;
+
+  @IsIn(PLAN_TRANSPORTS)
+  transport!: PlanTransport;
 }
 
 export class PlanStopInputDto implements SavePlanStopPayload {

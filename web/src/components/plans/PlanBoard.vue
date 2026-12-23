@@ -10,6 +10,7 @@ import {
   type PlanDetail,
   type PlanMapBox,
   type PlanStop,
+  type PlanTransport,
   type PlanVisibility,
   haversineMeters,
   nearbyPlanPlaces,
@@ -62,7 +63,7 @@ const kindOptions = [
   { id: 'museum', label: 'map.kindMuseum' },
   { id: 'site', label: 'map.kindSite' },
 ] as const;
-const transport = ref<'car' | 'transit' | 'walk'>('car');
+const transport = ref<PlanTransport>(props.plan.transport);
 const transportOptions = [
   { id: 'car', label: 'plans.transportCar' },
   { id: 'transit', label: 'plans.transportTransit' },
@@ -153,6 +154,7 @@ watch(
     startsOn.value = plan.startsOn;
     endsOn.value = plan.endsOn;
     visibility.value = plan.visibility;
+    transport.value = plan.transport;
     days.value = plan.days.map((day) => ({ date: day.date, stops: [...day.stops] }));
     if (dayIndex.value >= days.value.length) dayIndex.value = 0;
   },
@@ -386,6 +388,7 @@ async function save(): Promise<void> {
         startsOn: startsOn.value,
         endsOn: endsOn.value,
         visibility: visibility.value,
+        transport: transport.value,
       }),
     });
     const stops = days.value.flatMap((day) =>
@@ -602,6 +605,55 @@ async function copyShare(): Promise<void> {
             </p>
           </div>
 
+          <div class="mt-5">
+            <h3 class="text-sm font-semibold">{{ t('plans.transport') }}</h3>
+            <div class="mt-3 flex flex-wrap gap-2">
+              <button
+                v-for="mode in transportOptions"
+                :key="mode.id"
+                type="button"
+                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm"
+                :class="transport === mode.id ? 'bg-ink text-paper' : 'border-line border bg-white'"
+                :aria-pressed="transport === mode.id"
+                :disabled="!editable"
+                @click="transport = mode.id"
+              >
+                <svg
+                  class="h-4 w-4"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <template v-if="mode.id === 'car'">
+                    <path d="M5 16h14v3H5z" />
+                    <path d="M6 16l1.5-6h9L18 16" />
+                    <circle cx="8" cy="19" r="1.2" />
+                    <circle cx="16" cy="19" r="1.2" />
+                  </template>
+                  <template v-else-if="mode.id === 'transit'">
+                    <rect x="6" y="4" width="12" height="13" rx="2" />
+                    <path d="M6 11h12" />
+                    <path d="M9 20l1.5-3" />
+                    <path d="M15 20l-1.5-3" />
+                    <circle cx="9" cy="14.5" r="0.8" />
+                    <circle cx="15" cy="14.5" r="0.8" />
+                  </template>
+                  <template v-else>
+                    <circle cx="13" cy="5" r="1.6" />
+                    <path d="M10 21l2-6 3 2 2 4" />
+                    <path d="M8 12l4-1 3 3" />
+                    <path d="M12 11l-1 4" />
+                  </template>
+                </svg>
+                {{ t(mode.label) }}
+              </button>
+            </div>
+          </div>
+
           <h3 class="mt-5 text-sm font-semibold">
             {{ t('plans.dayCourse', { n: dayIndex + 1 }) }}
           </h3>
@@ -670,54 +722,6 @@ async function copyShare(): Promise<void> {
               </div>
             </li>
           </ol>
-
-          <div class="mt-5">
-            <h3 class="text-sm font-semibold">{{ t('plans.transport') }}</h3>
-            <div class="mt-3 flex flex-wrap gap-2">
-              <button
-                v-for="mode in transportOptions"
-                :key="mode.id"
-                type="button"
-                class="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm"
-                :class="transport === mode.id ? 'bg-ink text-paper' : 'border-line border bg-white'"
-                :aria-pressed="transport === mode.id"
-                @click="transport = mode.id"
-              >
-                <svg
-                  class="h-4 w-4"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="1.75"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  aria-hidden="true"
-                >
-                  <template v-if="mode.id === 'car'">
-                    <path d="M5 16h14v3H5z" />
-                    <path d="M6 16l1.5-6h9L18 16" />
-                    <circle cx="8" cy="19" r="1.2" />
-                    <circle cx="16" cy="19" r="1.2" />
-                  </template>
-                  <template v-else-if="mode.id === 'transit'">
-                    <rect x="6" y="4" width="12" height="13" rx="2" />
-                    <path d="M6 11h12" />
-                    <path d="M9 20l1.5-3" />
-                    <path d="M15 20l-1.5-3" />
-                    <circle cx="9" cy="14.5" r="0.8" />
-                    <circle cx="15" cy="14.5" r="0.8" />
-                  </template>
-                  <template v-else>
-                    <circle cx="13" cy="5" r="1.6" />
-                    <path d="M10 21l2-6 3 2 2 4" />
-                    <path d="M8 12l4-1 3 3" />
-                    <path d="M12 11l-1 4" />
-                  </template>
-                </svg>
-                {{ t(mode.label) }}
-              </button>
-            </div>
-          </div>
 
           <div v-if="editable" class="mt-6">
             <h3 class="text-sm font-semibold">{{ t('plans.nearby') }}</h3>

@@ -12,6 +12,7 @@ import {
   catalogPlaceForPlan,
   groupPlanStops,
   isListedPlan,
+  isPlanTransport,
   isPlanVisibility,
   planDays,
   planTitle,
@@ -109,6 +110,7 @@ export class PlansService {
         startsOn: saved.startsOn,
         endsOn: saved.endsOn,
         visibility: saved.visibility,
+        transport: saved.transport,
         shareToken: randomBytes(16).toString('hex'),
       })
       .returning();
@@ -127,6 +129,7 @@ export class PlansService {
         startsOn: saved.startsOn,
         endsOn: saved.endsOn,
         visibility: saved.visibility,
+        transport: saved.transport,
         updatedAt: new Date(),
       })
       .where(and(eq(plans.id, id), eq(plans.userId, userId)))
@@ -184,11 +187,17 @@ export class PlansService {
     startsOn: string;
     endsOn: string;
     visibility: SavePlanPayload['visibility'];
+    transport: SavePlanPayload['transport'];
     days: string[];
   } {
     const title = planTitle(input.title);
     const days = planDays(input.startsOn, input.endsOn);
-    if (!title || !days || !isPlanVisibility(input.visibility)) {
+    if (
+      !title ||
+      !days ||
+      !isPlanVisibility(input.visibility) ||
+      !isPlanTransport(input.transport)
+    ) {
       throw new BadRequestException('plan');
     }
     return {
@@ -196,6 +205,7 @@ export class PlansService {
       startsOn: days[0] ?? input.startsOn,
       endsOn: days.at(-1) ?? input.endsOn,
       visibility: input.visibility,
+      transport: input.transport,
       days,
     };
   }
@@ -307,6 +317,7 @@ export class PlansService {
       startsOn: plan.startsOn,
       endsOn: plan.endsOn,
       visibility: plan.visibility,
+      transport: plan.transport,
       shareToken: mine ? plan.shareToken : null,
       authorName,
       mine,
