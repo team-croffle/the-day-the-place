@@ -69,6 +69,9 @@ export class CatalogDetailService {
     if (!staleTime && !changed && !heritageDue) {
       return;
     }
+    if ((staleTime || changed) && this.recentlyFailed(summary.id)) {
+      return;
+    }
     await this.refresh(summary, stored, heritageDue && !staleTime && !changed);
   }
 
