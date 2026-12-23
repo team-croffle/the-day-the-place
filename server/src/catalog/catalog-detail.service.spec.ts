@@ -2,6 +2,7 @@ import type { PlaceDetail, PlaceSummary } from '@nest-vue/shared';
 
 import { CatalogDetailService } from './catalog-detail.service';
 import type { CatalogKeyValue } from './catalog-kv';
+import { placeDetailKey } from './catalog.keys';
 import { CatalogStore } from './catalog.store';
 
 class MemoryKv implements CatalogKeyValue {
@@ -73,12 +74,21 @@ describe('CatalogDetailService', () => {
   });
 
   it('상세를 받은 뒤 저장만 실패해도 받은 상세를 준다', async () => {
-    const { service, store, tour, kv } = await setup();
+    const { service, tour, kv } = await setup();
     tour.getByContentId.mockResolvedValue({ ...detail });
     kv.failSet = true;
     await expect(service.read(summary.id)).resolves.toMatchObject({ description: '상세' });
-    kv.failSet = false;
-    await expect(store.placeDetail(summary.id)).resolves.toBeNull();
+    expect(kv.values.has(placeDetailKey(summary.id))).toBe(false);
+  });
+
+  it('저장만 실패한 상세는 다시 열어도 Tour를 부르지 않는다', async () => {
+    const { service, tour, kv } = await setup();
+    tour.getByContentId.mockResolvedValue({ ...detail });
+    kv.failSet = true;
+    await expect(service.read(summary.id)).resolves.toMatchObject({ description: '상세' });
+    tour.getByContentId.mockClear();
+    await expect(service.read(summary.id)).resolves.toMatchObject({ description: '상세' });
+    expect(tour.getByContentId).not.toHaveBeenCalled();
   });
 
   it('저장한 지 30일이 지나면 뒤에서 다시 받는다', async () => {
