@@ -435,6 +435,7 @@
     "closedDay": "이 날은 쉽니다",
     "openDay": "이 날은 쉬는 날이 아닙니다",
     "hoursMissing": "이용시간 정보가 없습니다",
+    "hoursUnread": "이용시간을 아직 읽지 않았습니다",
     "hoursFailed": "이용시간을 확인하지 못했습니다",
     "hoursLoading": "이용시간을 확인하는 중",
     "mapFailed": "지도를 불러오지 못했습니다.",

@@ -1,4 +1,4 @@
-import type { PlaceDesignation, PlaceDetail, PlaceSummary } from '@nest-vue/shared';
+import type { PlaceDesignation, PlaceDetail, PlaceHours, PlaceSummary } from '@nest-vue/shared';
 
 import { CatalogStore, type StoredPlaceDetail } from './catalog.store';
 
@@ -53,14 +53,17 @@ export class CatalogDetailService {
   }
 
   /** 저장된 상세의 이용시간만 준다. 없거나 목록에 없으면 Tour를 부르지 않는다. */
-  async storedHours(id: string): Promise<string | null | undefined> {
+  async storedHours(id: string): Promise<PlaceHours | undefined> {
     const places = await this.catalog.places();
     const summary = places.find((place) => place.source === 'tour' && place.id === id);
     if (!summary) {
       return undefined;
     }
     const stored = await this.catalog.placeDetailRecord(id);
-    return stored?.detail.hours?.trim() || null;
+    if (!stored) {
+      return { hours: null, stored: false };
+    }
+    return { hours: stored.detail.hours?.trim() || null, stored: true };
   }
 
   private async refreshLater(summary: PlaceSummary, stored: StoredPlaceDetail): Promise<void> {

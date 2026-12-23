@@ -70,7 +70,7 @@ const transportOptions = [
   { id: 'walk', label: 'plans.transportWalk' },
 ] as const;
 const titleEditing = ref(false);
-const hoursByPlace = ref<Record<string, string | null>>({});
+const hoursByPlace = ref<Record<string, PlaceHours>>({});
 let hoursTicket = 0;
 const preview = ref<PlanPreview | null>(null);
 const saving = ref(false);
@@ -131,8 +131,10 @@ const previewInDay = computed(() => {
 });
 const previewHours = computed(() => {
   if (!preview.value) return '';
-  const hours = hoursByPlace.value[previewKey.value];
-  if (hours === undefined) return t('plans.hoursLoading');
+  const stored = hoursByPlace.value[previewKey.value];
+  if (stored === undefined) return t('plans.hoursLoading');
+  if (!stored.stored) return t('plans.hoursUnread');
+  const hours = stored.hours?.trim() || '';
   if (!hours) return t('plans.hoursMissing');
   const visit = planVisitOnDate(hours, selected.value?.date ?? '');
   const open = hours.split('\n')[0] ?? hours;
@@ -243,10 +245,10 @@ async function ensureHours(source: string, placeId: string): Promise<void> {
     const stored = await apiFetch<PlaceHours>(`/${API_ROUTES.PLACES}/${source}/${placeId}/hours`);
     hoursByPlace.value = {
       ...hoursByPlace.value,
-      [key]: stored.hours?.trim() || null,
+      [key]: stored,
     };
   } catch {
-    hoursByPlace.value = { ...hoursByPlace.value, [key]: null };
+    hoursByPlace.value = { ...hoursByPlace.value, [key]: { hours: null, stored: true } };
   }
 }
 
@@ -263,7 +265,8 @@ async function loadStopHours(): Promise<void> {
 
 function stopMeta(stop: PlanStop): string {
   const kind = t(stop.kind === 'site' ? 'map.kindSite' : 'map.kindMuseum');
-  const hours = hoursByPlace.value[`${stop.source}:${stop.placeId}`];
+  const stored = hoursByPlace.value[`${stop.source}:${stop.placeId}`];
+  const hours = stored?.hours?.trim() || '';
   if (!hours) return kind;
   const visit = planVisitOnDate(hours, selected.value?.date ?? '');
   const open = hours.split('\n')[0] ?? hours;

@@ -48,8 +48,9 @@ const hover = ref<{
 } | null>(null);
 let hoverKey: string | null = null;
 const hoursText = ref<string | null>(null);
+const hoursStored = ref(true);
 const hoursStatus = ref<'idle' | 'loading' | 'ready' | 'failed'>('idle');
-const hoursByPlace = new Map<string, string | null>();
+const hoursByPlace = new Map<string, PlaceHours>();
 let hoursTicket = 0;
 const visit = computed(() => planVisitOnDate(hoursText.value, props.onDate));
 let maps: KakaoMapsNamespace | null = null;
@@ -315,28 +316,32 @@ async function loadHours(key: string): Promise<void> {
   const ticket = ++hoursTicket;
   if (!key || !hover.value) {
     hoursText.value = null;
+    hoursStored.value = true;
     hoursStatus.value = 'idle';
     return;
   }
   const cached = hoursByPlace.get(key);
   if (cached !== undefined) {
-    hoursText.value = cached;
+    hoursText.value = cached.hours?.trim() || null;
+    hoursStored.value = cached.stored;
     hoursStatus.value = 'ready';
     return;
   }
   const { source, id } = hover.value;
   hoursText.value = null;
+  hoursStored.value = true;
   hoursStatus.value = 'loading';
   try {
     const stored = await apiFetch<PlaceHours>(`/${API_ROUTES.PLACES}/${source}/${id}/hours`);
     if (ticket !== hoursTicket) return;
-    const text = stored.hours?.trim() || null;
-    hoursByPlace.set(key, text);
-    hoursText.value = text;
+    hoursByPlace.set(key, stored);
+    hoursText.value = stored.hours?.trim() || null;
+    hoursStored.value = stored.stored;
     hoursStatus.value = 'ready';
   } catch {
     if (ticket !== hoursTicket) return;
     hoursText.value = null;
+    hoursStored.value = true;
     hoursStatus.value = 'failed';
   }
 }
@@ -582,7 +587,9 @@ onBeforeUnmount(() => {
           <p v-if="visit.text" class="text-ink mt-1 text-xs leading-snug whitespace-pre-line">
             {{ visit.text }}
           </p>
-          <p v-else class="text-muted mt-1 text-xs">{{ t('plans.hoursMissing') }}</p>
+          <p v-else class="text-muted mt-1 text-xs">
+            {{ hoursStored ? t('plans.hoursMissing') : t('plans.hoursUnread') }}
+          </p>
         </template>
       </div>
     </div>
