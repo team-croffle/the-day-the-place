@@ -4,6 +4,7 @@ import {
   type ApiResponse,
   type MapPlacesResponse,
   type PlaceDetail,
+  type PlaceHours,
   type PlaceSearchResult,
   type PlaceSource,
   type Paginated,
@@ -79,6 +80,17 @@ export class PlacesController {
     @Query() query: RelicsQueryDto,
   ): Promise<ApiResponse<Paginated<RelicSummary>>> {
     return { data: await this.placesService.listRelics(id, query.page, query.q ?? '') };
+  }
+
+  @Get(':source/:id/hours')
+  async getStoredHours(
+    @Param('source') source: string,
+    @Param('id') id: string,
+  ): Promise<ApiResponse<PlaceHours>> {
+    if (!isPlaceSource(source) || id.trim() === '') {
+      throw new BadRequestException('source must be tour or heritage, and id is required');
+    }
+    return { data: await this.placesService.getStoredHours(source, id) };
   }
 
   @Get(':source/:id')

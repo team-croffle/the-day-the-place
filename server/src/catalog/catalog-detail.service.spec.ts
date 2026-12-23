@@ -37,6 +37,7 @@ const summary: PlaceSummary = {
 const detail: PlaceDetail = {
   ...summary,
   description: '상세',
+  hours: '10:00-18:00',
   designations: [],
 };
 
@@ -44,6 +45,30 @@ describe('CatalogDetailService', () => {
   it('목록에 없는 장소는 Tour를 부르지 않는다', async () => {
     const { service, tour } = await setup();
     await expect(service.read('missing')).resolves.toBeNull();
+    expect(tour.getByContentId).not.toHaveBeenCalled();
+  });
+
+  it('목록에 없는 장소의 이용시간은 없다고 하고 Tour를 부르지 않는다', async () => {
+    const { service, tour } = await setup();
+    await expect(service.storedHours('missing')).resolves.toBeUndefined();
+    expect(tour.getByContentId).not.toHaveBeenCalled();
+  });
+
+  it('저장된 상세가 없으면 이용시간만 물을 때 Tour를 부르지 않는다', async () => {
+    const { service, tour } = await setup();
+    await expect(service.storedHours(summary.id)).resolves.toBeNull();
+    expect(tour.getByContentId).not.toHaveBeenCalled();
+  });
+
+  it('저장된 상세가 있으면 이용시간만 주고 Tour를 부르지 않는다', async () => {
+    const { service, store, tour } = await setup();
+    await store.putPlaceDetail({
+      detail,
+      savedAt: new Date().toISOString(),
+      modifiedtime: '20261201000000',
+      heritageAt: new Date().toISOString(),
+    });
+    await expect(service.storedHours(summary.id)).resolves.toBe('10:00-18:00');
     expect(tour.getByContentId).not.toHaveBeenCalled();
   });
 

@@ -30,6 +30,11 @@ export interface PlaceDesignation {
   kind: string;
 }
 
+/** 계획 화면이 읽는 이용시간. 저장된 상세가 없으면 `hours`는 null이다. */
+export interface PlaceHours {
+  hours: string | null;
+}
+
 export interface PlaceDetail extends PlaceSummary {
   description?: string;
   fee?: string;

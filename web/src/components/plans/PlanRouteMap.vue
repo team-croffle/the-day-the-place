@@ -2,7 +2,7 @@
 import {
   API_ROUTES,
   planVisitOnDate,
-  type PlaceDetail,
+  type PlaceHours,
   type PlaceSummary,
   type PlanMapBox,
   type PlanStop,
@@ -328,9 +328,9 @@ async function loadHours(key: string): Promise<void> {
   hoursText.value = null;
   hoursStatus.value = 'loading';
   try {
-    const detail = await apiFetch<PlaceDetail>(`/${API_ROUTES.PLACES}/${source}/${id}`);
+    const stored = await apiFetch<PlaceHours>(`/${API_ROUTES.PLACES}/${source}/${id}/hours`);
     if (ticket !== hoursTicket) return;
-    const text = detail.hours?.trim() || null;
+    const text = stored.hours?.trim() || null;
     hoursByPlace.set(key, text);
     hoursText.value = text;
     hoursStatus.value = 'ready';
