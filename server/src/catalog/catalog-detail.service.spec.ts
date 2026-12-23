@@ -81,6 +81,28 @@ describe('CatalogDetailService', () => {
     await waitFor(async () => (await store.placeDetail(summary.id))?.description === '새 상세');
   });
 
+  it('갱신이 실패한 장소는 10분 동안 Tour를 다시 부르지 않는다', async () => {
+    const { service, store, tour } = await setup();
+    await store.putPlaceDetail({
+      detail,
+      savedAt: new Date(Date.now() - 31 * 24 * 60 * 60 * 1000).toISOString(),
+      modifiedtime: '20261201000000',
+      heritageAt: new Date().toISOString(),
+    });
+    tour.getByContentId.mockRejectedValue(new Error('TourAPI 500'));
+    await expect(service.read(summary.id)).resolves.toMatchObject({ description: '상세' });
+    await waitFor(async () => tour.getByContentId.mock.calls.length === 1);
+    await new Promise((resolve) => {
+      setTimeout(resolve, 50);
+    });
+    tour.getByContentId.mockClear();
+    await expect(service.read(summary.id)).resolves.toMatchObject({ description: '상세' });
+    await new Promise((resolve) => {
+      setTimeout(resolve, 200);
+    });
+    expect(tour.getByContentId).not.toHaveBeenCalled();
+  });
+
   it('목록 몫을 빼고 300번이 안 남으면 오래된 상세를 갱신하지 않는다', async () => {
     const { service, store, tour } = await setup(299);
     await store.putPlaceDetail({
