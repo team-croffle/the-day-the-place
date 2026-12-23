@@ -93,10 +93,6 @@ export class CatalogStore {
     return (await this.read(EXHIBITIONS_KEY)) !== null;
   }
 
-  async hasPlaces(): Promise<boolean> {
-    return (await this.read(PLACES_KEY)) !== null;
-  }
-
   async culture(): Promise<Exhibition[] | null> {
     const raw = await this.read(CULTURE_KEY);
     if (raw === null) {

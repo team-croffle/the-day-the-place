@@ -43,13 +43,11 @@ function exhibition(title: string): Exhibition {
 describe('nextWorkerRun', () => {
   const afternoon = new Date('2026-12-09T01:00:00.000Z');
 
-  it('장소 키가 없으면 바로 채운다', () => {
+  it('마지막 성공이 없으면 바로 채운다', () => {
     expect(
       nextWorkerRun({
         now: afternoon,
-        startedAt: afternoon,
-        placesReady: false,
-        lastSuccess: afternoon,
+        lastSuccess: null,
       }).runNow,
     ).toBe(true);
   });
@@ -59,37 +57,24 @@ describe('nextWorkerRun', () => {
     expect(
       nextWorkerRun({
         now: afternoon,
-        startedAt: afternoon,
-        placesReady: true,
         lastSuccess,
       }).runNow,
     ).toBe(true);
   });
 
-  it('성공 시각이 없고 오늘 4시를 이미 지났으면 내일까지 기다린다', () => {
+  it('오늘 성공한 기록이 있으면 다음 4시까지 기다린다', () => {
+    const lastSuccess = new Date('2026-12-08T19:30:00.000Z');
     const decision = nextWorkerRun({
       now: afternoon,
-      startedAt: afternoon,
-      placesReady: true,
-      lastSuccess: null,
+      lastSuccess,
     });
     expect(decision.runNow).toBe(false);
     expect(decision.waitMs).toBe(18 * 60 * 60 * 1000);
   });
 
-  it('켜져 있는 동안 서울 4시가 되면 채운다', () => {
-    const startedAt = new Date('2026-12-08T18:00:00.000Z');
-    const now = new Date('2026-12-08T19:00:00.000Z');
-    expect(nextWorkerRun({ now, startedAt, placesReady: true, lastSuccess: null }).runNow).toBe(
-      true,
-    );
-  });
-
   it('목록을 하루 3번 시도했으면 다음 4시까지 기다린다', () => {
     const decision = nextWorkerRun({
       now: afternoon,
-      startedAt: afternoon,
-      placesReady: false,
       lastSuccess: null,
       listAttempts: 3,
     });
@@ -101,8 +86,6 @@ describe('nextWorkerRun', () => {
     expect(
       nextWorkerRun({
         now: afternoon,
-        startedAt: afternoon,
-        placesReady: true,
         lastSuccess,
       }).runNow,
     ).toBe(true);
@@ -163,8 +146,8 @@ describe('ingestExhibitionPlan', () => {
 });
 
 describe('workerSleepMs', () => {
-  it('다음 시각까지 길어도 깃발을 자주 본다', () => {
-    expect(workerSleepMs(60 * 60 * 1000)).toBe(15_000);
+  it('다음 갱신 시각까지 그대로 쉰다', () => {
+    expect(workerSleepMs(60 * 60 * 1000)).toBe(60 * 60 * 1000);
   });
 });
 
