@@ -435,6 +435,7 @@
     "closedDay": "Closed on this day",
     "openDay": "Open on this day",
     "hoursMissing": "No opening hours are listed",
+    "hoursUnread": "Opening hours have not been read yet",
     "hoursFailed": "Opening hours could not be checked",
     "hoursLoading": "Checking opening hours",
     "mapFailed": "The map could not be loaded.",

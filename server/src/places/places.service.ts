@@ -62,7 +62,7 @@ export class PlacesService {
       if (hours === undefined) {
         throw new NotFoundException('Place not found');
       }
-      return { hours };
+      return hours;
     } catch (error) {
       if (error instanceof NotFoundException) {
         throw error;

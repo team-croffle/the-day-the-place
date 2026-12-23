@@ -56,7 +56,25 @@ describe('CatalogDetailService', () => {
 
   it('저장된 상세가 없으면 이용시간만 물을 때 Tour를 부르지 않는다', async () => {
     const { service, tour } = await setup();
-    await expect(service.storedHours(summary.id)).resolves.toBeNull();
+    await expect(service.storedHours(summary.id)).resolves.toEqual({
+      hours: null,
+      stored: false,
+    });
+    expect(tour.getByContentId).not.toHaveBeenCalled();
+  });
+
+  it('저장된 상세에 이용시간이 없으면 읽은 것으로 두고 Tour를 부르지 않는다', async () => {
+    const { service, store, tour } = await setup();
+    await store.putPlaceDetail({
+      detail: { ...detail, hours: undefined },
+      savedAt: new Date().toISOString(),
+      modifiedtime: '20261201000000',
+      heritageAt: new Date().toISOString(),
+    });
+    await expect(service.storedHours(summary.id)).resolves.toEqual({
+      hours: null,
+      stored: true,
+    });
     expect(tour.getByContentId).not.toHaveBeenCalled();
   });
 
@@ -68,7 +86,10 @@ describe('CatalogDetailService', () => {
       modifiedtime: '20261201000000',
       heritageAt: new Date().toISOString(),
     });
-    await expect(service.storedHours(summary.id)).resolves.toBe('10:00-18:00');
+    await expect(service.storedHours(summary.id)).resolves.toEqual({
+      hours: '10:00-18:00',
+      stored: true,
+    });
     expect(tour.getByContentId).not.toHaveBeenCalled();
   });
 
