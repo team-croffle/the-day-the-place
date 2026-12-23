@@ -46,6 +46,7 @@ export interface PlanCard {
   firstStopName: string | null;
   authorName: string;
   visibility: PlanVisibility;
+  transport: PlanTransport;
 }
 
 export interface SavePlanPayload {

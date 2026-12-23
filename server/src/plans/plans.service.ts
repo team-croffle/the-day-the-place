@@ -273,6 +273,7 @@ export class PlansService {
       firstStopName: firstNames.get(row.plan.id) ?? null,
       authorName: row.authorName,
       visibility: row.plan.visibility,
+      transport: row.plan.transport,
     }));
   }
 

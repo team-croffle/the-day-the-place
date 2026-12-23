@@ -4,6 +4,7 @@ import {
   MAP_REGION_CHIPS,
   type FavoriteItem,
   type PlanCard,
+  type PlanTransport,
   type ReviewItem,
   type VisitItem,
 } from '@nest-vue/shared';
@@ -27,6 +28,11 @@ const plans = ref<PlanCard[]>([]);
 const visits = ref<VisitItem[]>([]);
 const myReviews = ref<ReviewItem[]>([]);
 const favoriteCount = computed(() => favorites.value.length);
+const transportLabel: Record<PlanTransport, string> = {
+  car: 'plans.transportCar',
+  transit: 'plans.transportTransit',
+  walk: 'plans.transportWalk',
+};
 const visitCount = computed(
   () => new Set(visits.value.map((item) => `${item.source}:${item.placeId}`)).size,
 );
@@ -216,6 +222,7 @@ async function logout(): Promise<void> {
                           })
                         : plan.firstStopName || t('plans.stopCount', { count: plan.stopCount })
                     }}
+                    · {{ t(transportLabel[plan.transport]) }}
                   </p>
                 </RouterLink>
               </li>

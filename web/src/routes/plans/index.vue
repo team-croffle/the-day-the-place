@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { API_ROUTES, type PlanCard } from '@nest-vue/shared';
+import { API_ROUTES, type PlanCard, type PlanTransport } from '@nest-vue/shared';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { RouterLink, useRoute } from 'vue-router';
@@ -15,6 +15,11 @@ const tab = computed(() => (route.query.tab === 'shared' ? 'shared' : 'mine'));
 const plans = ref<PlanCard[]>([]);
 const pending = ref(false);
 const failed = ref(false);
+const transportLabel: Record<PlanTransport, string> = {
+  car: 'plans.transportCar',
+  transit: 'plans.transportTransit',
+  walk: 'plans.transportWalk',
+};
 
 async function load(): Promise<void> {
   pending.value = true;
@@ -135,6 +140,7 @@ watch(
                   ? t('plans.stopMore', { name: plan.firstStopName, count: plan.stopCount - 1 })
                   : plan.firstStopName || t('plans.stopCount', { count: plan.stopCount })
               }}
+              · {{ t(transportLabel[plan.transport]) }}
             </p>
           </RouterLink>
         </li>
