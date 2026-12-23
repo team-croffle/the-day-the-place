@@ -16,8 +16,6 @@ export const LOCK_REFRESH_MS = 10_000;
 
 export function nextWorkerRun(input: {
   now: Date;
-  startedAt: Date;
-  placesReady: boolean;
   lastSuccess: Date | null;
   listAttempts?: number;
 }): { runNow: boolean; waitMs: number } {
@@ -26,22 +24,16 @@ export function nextWorkerRun(input: {
     const waitMs = Math.max(0, next.getTime() - input.now.getTime());
     return { runNow: false, waitMs };
   }
-  if (!input.placesReady) {
+  if (!input.lastSuccess) {
     return { runNow: true, waitMs: 0 };
   }
-  if (input.lastSuccess && input.now.getTime() - input.lastSuccess.getTime() >= WORKER_STALE_MS) {
+  if (input.now.getTime() - input.lastSuccess.getTime() >= WORKER_STALE_MS) {
     return { runNow: true, waitMs: 0 };
   }
   const slot = seoulHour(input.now, WORKER_HOUR_KST);
   const missedToday =
-    input.lastSuccess !== null &&
-    input.now.getTime() >= slot.getTime() &&
-    input.lastSuccess.getTime() < slot.getTime();
-  const crossedWhileUp =
-    input.lastSuccess === null &&
-    input.startedAt.getTime() < slot.getTime() &&
-    input.now.getTime() >= slot.getTime();
-  if (missedToday || crossedWhileUp) {
+    input.now.getTime() >= slot.getTime() && input.lastSuccess.getTime() < slot.getTime();
+  if (missedToday) {
     return { runNow: true, waitMs: 0 };
   }
   const next =
@@ -49,8 +41,9 @@ export function nextWorkerRun(input: {
   return { runNow: false, waitMs: next.getTime() - input.now.getTime() };
 }
 
+/** 다음 갱신 시각까지 쉰다. 15초 상한은 두지 않는다. */
 export function workerSleepMs(waitMs: number): number {
-  return Math.min(waitMs, WORKER_POLL_MS);
+  return waitMs;
 }
 
 export type WorkerAttempt = 'done' | 'busy' | 'failed';
