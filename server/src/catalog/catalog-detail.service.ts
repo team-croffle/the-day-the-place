@@ -52,6 +52,17 @@ export class CatalogDetailService {
     return (await this.fetchAndStore(summary, null)) ?? summary;
   }
 
+  /** 저장된 상세의 이용시간만 준다. 없거나 목록에 없으면 Tour를 부르지 않는다. */
+  async storedHours(id: string): Promise<string | null | undefined> {
+    const places = await this.catalog.places();
+    const summary = places.find((place) => place.source === 'tour' && place.id === id);
+    if (!summary) {
+      return undefined;
+    }
+    const stored = await this.catalog.placeDetailRecord(id);
+    return stored?.detail.hours?.trim() || null;
+  }
+
   private async refreshLater(summary: PlaceSummary, stored: StoredPlaceDetail): Promise<void> {
     let modifiedtime: string | null = null;
     try {

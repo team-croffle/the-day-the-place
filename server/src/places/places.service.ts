@@ -2,6 +2,7 @@ import {
   type MapPlacesQuery,
   type MapPlacesResponse,
   type PlaceDetail,
+  type PlaceHours,
   type PlaceSearchQuery,
   type PlaceSearchResult,
   type PlaceSource,
@@ -50,6 +51,27 @@ export class PlacesService {
       throw new NotFoundException('Heritage place detail is not available');
     }
     return this.detail(id);
+  }
+
+  async getStoredHours(source: PlaceSource, id: string): Promise<PlaceHours> {
+    if (source !== 'tour') {
+      throw new NotFoundException('Heritage place detail is not available');
+    }
+    try {
+      const hours = await this.details.storedHours(id);
+      if (hours === undefined) {
+        throw new NotFoundException('Place not found');
+      }
+      return { hours };
+    } catch (error) {
+      if (error instanceof NotFoundException) {
+        throw error;
+      }
+      if (error instanceof CatalogUnavailableError) {
+        throw new ServiceUnavailableException(error.message);
+      }
+      throw error;
+    }
   }
 
   async searchRelics(page: number, name: string): Promise<Paginated<RelicSearchHit>> {

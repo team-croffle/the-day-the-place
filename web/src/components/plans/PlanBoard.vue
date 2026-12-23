@@ -6,7 +6,7 @@ import {
   type PlaceSearchResult,
   type PlaceSource,
   type PlaceSummary,
-  type PlaceDetail,
+  type PlaceHours,
   type PlanDetail,
   type PlanMapBox,
   type PlanStop,
@@ -240,10 +240,10 @@ async function ensureHours(source: string, placeId: string): Promise<void> {
   const key = `${source}:${placeId}`;
   if (key in hoursByPlace.value) return;
   try {
-    const detail = await apiFetch<PlaceDetail>(`/${API_ROUTES.PLACES}/${source}/${placeId}`);
+    const stored = await apiFetch<PlaceHours>(`/${API_ROUTES.PLACES}/${source}/${placeId}/hours`);
     hoursByPlace.value = {
       ...hoursByPlace.value,
-      [key]: detail.hours?.trim() || null,
+      [key]: stored.hours?.trim() || null,
     };
   } catch {
     hoursByPlace.value = { ...hoursByPlace.value, [key]: null };
