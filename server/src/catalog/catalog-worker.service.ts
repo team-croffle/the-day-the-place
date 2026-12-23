@@ -1,14 +1,10 @@
-import { randomUUID } from 'node:crypto';
-
 import { Injectable, Logger } from '@nestjs/common';
 
-import { CatalogMergeService } from './catalog-merge.service';
+import { CatalogQuota, LIST_ATTEMPTS_PER_DAY } from './catalog-quota';
 import { formatWarmCounts } from './catalog-warm-plan';
 import { CatalogWarmService } from './catalog-warm.service';
 import {
   keepWarmRetry,
-  LOCK_REFRESH_MS,
-  LOCK_TTL_MS,
   nextWorkerRun,
   type WorkerAttempt,
   workerRetryMs,
@@ -26,7 +22,7 @@ export class CatalogWorkerService {
   constructor(
     private readonly catalog: CatalogStore,
     private readonly warm: CatalogWarmService,
-    private readonly merge: CatalogMergeService,
+    private readonly quota: CatalogQuota,
   ) {}
 
   async loop(stop: AbortSignal): Promise<void> {
@@ -35,25 +31,25 @@ export class CatalogWorkerService {
       try {
         placesReady = await this.catalog.hasPlaces();
       } catch (error) {
-        this.logger.warn(`Redis를 읽지 못해 갱신을 미룹니다: ${messageOf(error)}`);
+        this.logger.warn(`KV를 읽지 못해 갱신을 미룹니다: ${messageOf(error)}`);
         await sleep(workerSleepMs(Number.POSITIVE_INFINITY), stop);
         continue;
       }
+      const attempts = await this.quota.listAttempts();
       const decision = nextWorkerRun({
         now: new Date(),
         startedAt: this.startedAt,
         placesReady,
-        lastSuccess: await this.readWarmedAt(),
+        lastSuccess: await this.quota.warmedAt(),
+        listAttempts: attempts,
       });
-      const flagged = await this.readMergeFlag();
-      const warm = decision.runNow || this.repeatWarm;
-      if (warm || flagged) {
-        const attempt = await this.runGuarded(warm);
-        if (warm) {
-          this.repeatWarm = keepWarmRetry(attempt, warm);
-        }
+      const warm = (decision.runNow || this.repeatWarm) && attempts < LIST_ATTEMPTS_PER_DAY;
+      if (warm) {
+        const attempt = await this.runGuarded(true);
+        this.repeatWarm =
+          keepWarmRetry(attempt, true) && (await this.quota.listAttempts()) < LIST_ATTEMPTS_PER_DAY;
         if (attempt !== 'done') {
-          await sleep(workerRetryMs(attempt, warm), stop);
+          await sleep(workerRetryMs(attempt, true), stop);
         }
         continue;
       }
@@ -61,74 +57,33 @@ export class CatalogWorkerService {
     }
   }
 
-  /** 한 번만 채운다. 다른 작업자가 잠금을 잡고 있으면 건너뛴다. */
+  /** 한 번만 채운다. 다른 갱신이 잠금을 잡고 있으면 건너뛴다. */
   async runOnce(): Promise<boolean> {
     return (await this.runGuarded(true)) === 'done';
   }
 
   private async runGuarded(warm: boolean): Promise<WorkerAttempt> {
-    const token = randomUUID();
-    const locked = await this.catalog.tryLock(token, LOCK_TTL_MS);
+    const locked = await this.quota.tryLock();
     if (!locked) {
       this.logger.warn('다른 갱신이 잠금을 잡고 있어 건너뜁니다');
       return 'busy';
     }
-    let lost = false;
-    const beat = setInterval(() => {
-      void this.beat(token, () => {
-        lost = true;
-      });
-    }, LOCK_REFRESH_MS);
     try {
       if (warm) {
         const result = await this.warm.run();
-        if (lost) {
-          throw new Error('catalog lock lost');
-        }
-        await this.catalog.markWarmed(new Date());
+        await this.quota.markWarmed(new Date(), result.listCalls);
         this.logger.log(formatWarmCounts(result));
       }
-      if ((await this.catalog.takeMergeAgain()) || !warm) {
-        await this.merge.mergeOnce();
-      }
-      return lost ? 'failed' : 'done';
+      return 'done';
     } catch (error) {
       this.logger.warn(`카탈로그 갱신 실패: ${messageOf(error)}`);
       return 'failed';
     } finally {
-      clearInterval(beat);
       try {
-        await this.catalog.unlock(token);
+        await this.quota.unlock();
       } catch {
-        // 잠금은 TTL이 지나면 풀린다.
+        // 연결이 끊기면 잠금도 풀린다.
       }
-    }
-  }
-
-  private async beat(token: string, onLost: () => void): Promise<void> {
-    try {
-      const ok = await this.catalog.refreshLock(token, LOCK_TTL_MS);
-      if (!ok) {
-        onLost();
-      }
-    } catch {
-      onLost();
-    }
-  }
-
-  private async readWarmedAt(): Promise<Date | null> {
-    try {
-      return await this.catalog.warmedAt();
-    } catch {
-      return null;
-    }
-  }
-
-  private async readMergeFlag(): Promise<boolean> {
-    try {
-      return await this.catalog.mergePending();
-    } catch {
-      return false;
     }
   }
 }

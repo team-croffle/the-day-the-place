@@ -4,6 +4,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { DRIZZLE } from '../database/database.constants';
 import type { DrizzleDb } from '../database/database.module';
 import { type ExhibitionRow, exhibitions } from '../database/schema';
+import { CatalogQuota } from './catalog-quota';
 import { ingestExhibitionPlan } from './catalog-worker-plan';
 import { CatalogStore, CatalogUnavailableError } from './catalog.store';
 
@@ -13,15 +14,19 @@ export class CatalogMergeService {
 
   constructor(
     private readonly catalog: CatalogStore,
+    private readonly quota: CatalogQuota,
     @Inject(DRIZZLE) private readonly db: DrizzleDb,
   ) {}
 
-  /** 수집이 커밋된 뒤 부른다. 작업자가 잠금을 잡고 있으면 깃발만 세우고 바로 돌아간다. */
+  /** 수집이 커밋된 뒤 부른다. 갱신 잠금이 있으면 풀릴 때까지 기다렸다가 합친다. */
   async afterIngest(): Promise<void> {
     try {
-      if (await this.catalog.lockHeld()) {
-        await this.catalog.setMergeAgain();
-        return;
+      const deadline = Date.now() + 10 * 60 * 1000;
+      while (await this.quota.lockHeld()) {
+        if (Date.now() >= deadline) {
+          throw new Error('catalog lock wait timed out');
+        }
+        await delay(1000);
       }
       await this.mergeOnce();
     } catch (error) {
@@ -81,4 +86,10 @@ function toExhibition(row: ExhibitionRow): Exhibition {
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : 'unknown';
+}
+
+function delay(ms: number): Promise<void> {
+  return new Promise((resolve) => {
+    setTimeout(resolve, ms);
+  });
 }

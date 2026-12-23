@@ -16,6 +16,7 @@ export interface TourListItem {
   lclsSystm3?: string;
   overview?: string;
   tel?: string;
+  modifiedtime?: string;
 }
 
 /** `detailImage2` 한 장. 장소 사진이지 소장 유물이 아니다. */

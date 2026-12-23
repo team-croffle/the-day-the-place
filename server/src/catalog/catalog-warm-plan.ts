@@ -54,9 +54,7 @@ export function formatWarmCounts(result: {
   places: number;
   exhibitions: number;
   exhibitionsKept: boolean;
-  details: number;
-  kept: number;
 }): string {
   const exhibitions = result.exhibitionsKept ? '유지' : `${result.exhibitions}건`;
-  return `장소 ${result.places}건, 특별전 ${exhibitions}, 상세 ${result.details}건, 유지 ${result.kept}건`;
+  return `장소 ${result.places}건, 특별전 ${exhibitions}`;
 }

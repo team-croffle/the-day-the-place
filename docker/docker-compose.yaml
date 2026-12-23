@@ -28,8 +28,6 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-      redis:
-        condition: service_started
     environment:
       NODE_ENV: production
       PORT: 3000
@@ -46,7 +44,9 @@ services:
       RESEND_FROM: ${RESEND_FROM:-onboarding@resend.dev}
       DATABASE_URL: >-
         postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-nest_vue}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_KV_NAMESPACE_ID: ${CLOUDFLARE_KV_NAMESPACE_ID:-}
+      CLOUDFLARE_KV_API_TOKEN: ${CLOUDFLARE_KV_API_TOKEN:-}
     ports:
       - '${SERVER_PORT:-3000}:3000'
     networks: [nest-vue]
@@ -57,8 +57,6 @@ services:
     depends_on:
       server:
         condition: service_healthy
-      redis:
-        condition: service_started
     command: ['node', '--enable-source-maps', 'dist/server/src/catalog/worker.js']
     healthcheck:
       disable: true
@@ -69,21 +67,14 @@ services:
       CULTURE_API_KEY: ${CULTURE_API_KEY:-}
       DATABASE_URL: >-
         postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-nest_vue}
-      REDIS_URL: ${REDIS_URL:-redis://redis:6379}
+      CLOUDFLARE_ACCOUNT_ID: ${CLOUDFLARE_ACCOUNT_ID:-}
+      CLOUDFLARE_KV_NAMESPACE_ID: ${CLOUDFLARE_KV_NAMESPACE_ID:-}
+      CLOUDFLARE_KV_API_TOKEN: ${CLOUDFLARE_KV_API_TOKEN:-}
       CATALOG_WAIT_URL: http://server:3000/api/health
-    networks: [nest-vue]
-
-  redis:
-    image: redis:8-alpine
-    restart: unless-stopped
-    command: ['redis-server', '--appendonly', 'yes']
-    volumes:
-      - redis-data:/data
     networks: [nest-vue]
 
 volumes:
   postgres-data:
-  redis-data:
 
 networks:
   nest-vue:

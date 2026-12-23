@@ -1,15 +1,7 @@
 import type { Exhibition, PlaceDetail, PlaceSummary } from '@nest-vue/shared';
 
-import {
-  CATALOG_LOCK_KEY,
-  CULTURE_KEY,
-  EXHIBITIONS_KEY,
-  MERGE_AGAIN_KEY,
-  PLACE_DETAIL_PREFIX,
-  PLACES_KEY,
-  WARMED_AT_KEY,
-  placeDetailKey,
-} from './catalog.keys';
+import type { CatalogKeyValue } from './catalog-kv';
+import { CULTURE_KEY, EXHIBITIONS_KEY, PLACES_KEY, placeDetailKey } from './catalog.keys';
 
 export class CatalogUnavailableError extends Error {
   constructor() {
@@ -18,44 +10,93 @@ export class CatalogUnavailableError extends Error {
   }
 }
 
-/** 갱신 명령이 쓰고 요청이 읽는다. 구현은 ioredis다. */
-export interface CatalogKeyValue {
-  get(key: string): Promise<string | null>;
-  set(key: string, value: string): Promise<unknown>;
-  rename(key: string, newKey: string): Promise<unknown>;
-  del(keys: readonly string[]): Promise<unknown>;
-  keys(pattern: string): Promise<string[]>;
-  setIfAbsent(key: string, value: string, ttlMs: number): Promise<boolean>;
-  refreshIfValue(key: string, value: string, ttlMs: number): Promise<boolean>;
-  deleteIfValue(key: string, value: string): Promise<boolean>;
+export const DETAIL_TTL_SECONDS = 60 * 24 * 60 * 60;
+const LIST_CACHE_MS = 10 * 60 * 1000;
+const SAVED_MEMORY_MS = 5 * 60 * 1000;
+
+export interface StoredPlaceList {
+  places: PlaceSummary[];
+  modified: Record<string, string>;
 }
 
-export const CATALOG_REDIS = Symbol('CATALOG_REDIS');
+export interface StoredPlaceDetail {
+  detail: PlaceDetail;
+  savedAt: string;
+  modifiedtime: string | null;
+  heritageAt: string | null;
+}
 
+interface MemoryEntry<T> {
+  value: T;
+  at: number;
+}
+
+/** KV에 목록·특별전·상세를 두고, 목록과 특별전은 10분 메모리에 둔다. */
 export class CatalogStore {
-  constructor(private readonly redis: CatalogKeyValue) {}
+  private placesMemory: MemoryEntry<StoredPlaceList> | null = null;
+  private exhibitionsMemory: MemoryEntry<Exhibition[]> | null = null;
+  private readonly savedDetails = new Map<string, MemoryEntry<StoredPlaceDetail>>();
+  private lastReadOk = true;
+
+  constructor(
+    private readonly kv: CatalogKeyValue,
+    private readonly now: () => number = () => Date.now(),
+  ) {}
+
+  lastCatalogReadOk(): boolean {
+    return this.lastReadOk;
+  }
 
   async places(): Promise<PlaceSummary[]> {
-    return this.readJson<PlaceSummary[]>(PLACES_KEY);
+    return (await this.placeList()).places;
+  }
+
+  async placeList(): Promise<StoredPlaceList> {
+    const cached = this.fresh(this.placesMemory, LIST_CACHE_MS);
+    if (cached) {
+      return cached;
+    }
+    try {
+      const list = await this.readPlaceList();
+      this.placesMemory = { value: list, at: this.now() };
+      this.lastReadOk = true;
+      return list;
+    } catch (error) {
+      this.lastReadOk = false;
+      if (this.placesMemory) {
+        return this.placesMemory.value;
+      }
+      throw error;
+    }
   }
 
   async exhibitions(): Promise<Exhibition[]> {
-    return this.readJson<Exhibition[]>(EXHIBITIONS_KEY);
+    const cached = this.fresh(this.exhibitionsMemory, LIST_CACHE_MS);
+    if (cached) {
+      return cached;
+    }
+    try {
+      const rows = await this.readJson<Exhibition[]>(EXHIBITIONS_KEY);
+      this.exhibitionsMemory = { value: rows, at: this.now() };
+      this.lastReadOk = true;
+      return rows;
+    } catch (error) {
+      this.lastReadOk = false;
+      if (this.exhibitionsMemory) {
+        return this.exhibitionsMemory.value;
+      }
+      throw error;
+    }
   }
 
-  /** 키 문자열만 본다. 없으면 false, 연결이 끊기면 예외다. JSON이 깨져 있어도 키는 있는 것이다. */
   async hasExhibitions(): Promise<boolean> {
-    const raw = await this.read(EXHIBITIONS_KEY);
-    return raw !== null;
+    return (await this.read(EXHIBITIONS_KEY)) !== null;
   }
 
-  /** 키 문자열이 있으면 true. 연결이 끊기면 예외다. */
   async hasPlaces(): Promise<boolean> {
-    const raw = await this.read(PLACES_KEY);
-    return raw !== null;
+    return (await this.read(PLACES_KEY)) !== null;
   }
 
-  /** 전시정보(통합) 원문. 키가 없으면 null. 연결이 끊기거나 JSON이 깨지면 예외다. */
   async culture(): Promise<Exhibition[] | null> {
     const raw = await this.read(CULTURE_KEY);
     if (raw === null) {
@@ -64,111 +105,78 @@ export class CatalogStore {
     return this.parse<Exhibition[]>(raw);
   }
 
-  replaceCulture(items: readonly Exhibition[]): Promise<void> {
-    return this.replace(CULTURE_KEY, items);
+  async replaceCulture(items: readonly Exhibition[]): Promise<void> {
+    await this.write(CULTURE_KEY, items);
   }
 
-  async warmedAt(): Promise<Date | null> {
-    const raw = await this.read(WARMED_AT_KEY);
-    if (raw === null) {
-      return null;
-    }
-    const time = Date.parse(raw);
-    return Number.isNaN(time) ? null : new Date(time);
+  async replacePlaces(list: StoredPlaceList): Promise<void> {
+    await this.write(PLACES_KEY, list);
+    this.placesMemory = { value: list, at: this.now() };
   }
 
-  markWarmed(at: Date): Promise<void> {
-    return this.write(WARMED_AT_KEY, at.toISOString());
+  async replaceExhibitions(items: readonly Exhibition[]): Promise<void> {
+    await this.write(EXHIBITIONS_KEY, items);
+    this.exhibitionsMemory = { value: [...items], at: this.now() };
   }
 
-  async placeDetailIds(): Promise<string[]> {
-    const keys = await this.redis.keys(`${PLACE_DETAIL_PREFIX}*`);
-    return keys
-      .filter((key) => key.startsWith(PLACE_DETAIL_PREFIX))
-      .map((key) => key.slice(PLACE_DETAIL_PREFIX.length));
-  }
-
-  async deletePlaceDetails(ids: readonly string[]): Promise<void> {
-    if (ids.length === 0) {
-      return;
-    }
-    await this.redis.del(ids.map((id) => placeDetailKey(id)));
-  }
-
-  tryLock(token: string, ttlMs: number): Promise<boolean> {
-    return this.redis.setIfAbsent(CATALOG_LOCK_KEY, token, ttlMs);
-  }
-
-  refreshLock(token: string, ttlMs: number): Promise<boolean> {
-    return this.redis.refreshIfValue(CATALOG_LOCK_KEY, token, ttlMs);
-  }
-
-  unlock(token: string): Promise<boolean> {
-    return this.redis.deleteIfValue(CATALOG_LOCK_KEY, token);
-  }
-
-  async lockHeld(): Promise<boolean> {
-    const raw = await this.read(CATALOG_LOCK_KEY);
-    return raw !== null;
-  }
-
-  setMergeAgain(): Promise<void> {
-    return this.write(MERGE_AGAIN_KEY, '1');
-  }
-
-  async mergePending(): Promise<boolean> {
-    const raw = await this.read(MERGE_AGAIN_KEY);
-    return raw !== null;
-  }
-
-  async takeMergeAgain(): Promise<boolean> {
-    const pending = await this.mergePending();
-    if (!pending) {
-      return false;
-    }
-    await this.redis.del([MERGE_AGAIN_KEY]);
-    return true;
+  rememberDetail(id: string, record: StoredPlaceDetail): void {
+    this.savedDetails.set(id, { value: record, at: this.now() });
   }
 
   /** 키가 없으면 null. 연결이 끊기거나 JSON이 깨지면 예외다. */
-  async placeDetail(id: string): Promise<PlaceDetail | null> {
+  async placeDetailRecord(id: string): Promise<StoredPlaceDetail | null> {
+    const remembered = this.fresh(this.savedDetails.get(id) ?? null, SAVED_MEMORY_MS);
+    if (remembered) {
+      return remembered;
+    }
     const raw = await this.read(placeDetailKey(id));
     if (raw === null) {
       return null;
     }
-    return this.parse<PlaceDetail>(raw);
+    const parsed = this.parse<StoredPlaceDetail | PlaceDetail>(raw);
+    if ('detail' in parsed && parsed.detail) {
+      return parsed;
+    }
+    return {
+      detail: parsed as PlaceDetail,
+      savedAt: new Date(0).toISOString(),
+      modifiedtime: null,
+      heritageAt: null,
+    };
   }
 
-  replacePlaces(items: readonly PlaceSummary[]): Promise<void> {
-    return this.replace(PLACES_KEY, items);
+  async placeDetail(id: string): Promise<PlaceDetail | null> {
+    const record = await this.placeDetailRecord(id);
+    return record?.detail ?? null;
   }
 
-  replaceExhibitions(items: readonly Exhibition[]): Promise<void> {
-    return this.replace(EXHIBITIONS_KEY, items);
+  async putPlaceDetail(record: StoredPlaceDetail): Promise<void> {
+    await this.write(placeDetailKey(record.detail.id), record, DETAIL_TTL_SECONDS);
+    this.rememberDetail(record.detail.id, record);
   }
 
-  putPlaceDetail(detail: PlaceDetail): Promise<void> {
-    return this.write(placeDetailKey(detail.id), detail);
-  }
-
-  /** 새 키에 다 쓴 뒤 이름을 바꾼다. 실패하면 기존 키가 남는다. */
-  private async replace(key: string, value: unknown): Promise<void> {
-    const next = `${key}:next`;
-    await this.writeRaw(next, JSON.stringify(value));
-    try {
-      await this.redis.rename(next, key);
-    } catch {
+  private async readPlaceList(): Promise<StoredPlaceList> {
+    const raw = await this.read(PLACES_KEY);
+    if (raw === null) {
       throw new CatalogUnavailableError();
     }
+    const parsed = this.parse<StoredPlaceList | PlaceSummary[]>(raw);
+    if (Array.isArray(parsed)) {
+      return { places: parsed, modified: {} };
+    }
+    return parsed;
   }
 
-  private async write(key: string, value: unknown): Promise<void> {
-    await this.writeRaw(key, JSON.stringify(value));
+  private fresh<T>(entry: MemoryEntry<T> | null, ttlMs: number): T | null {
+    if (!entry || this.now() - entry.at >= ttlMs) {
+      return null;
+    }
+    return entry.value;
   }
 
-  private async writeRaw(key: string, raw: string): Promise<void> {
+  private async write(key: string, value: unknown, ttlSeconds?: number): Promise<void> {
     try {
-      await this.redis.set(key, raw);
+      await this.kv.set(key, JSON.stringify(value), ttlSeconds);
     } catch {
       throw new CatalogUnavailableError();
     }
@@ -184,7 +192,7 @@ export class CatalogStore {
 
   private async read(key: string): Promise<string | null> {
     try {
-      return await this.redis.get(key);
+      return await this.kv.get(key);
     } catch {
       throw new CatalogUnavailableError();
     }

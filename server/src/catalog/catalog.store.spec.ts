@@ -1,8 +1,10 @@
-import { EXHIBITIONS_KEY, PLACES_KEY, placeDetailKey } from './catalog.keys';
-import { CatalogStore, CatalogUnavailableError, type CatalogKeyValue } from './catalog.store';
+import type { CatalogKeyValue } from './catalog-kv';
+import { PLACES_KEY } from './catalog.keys';
+import { CatalogStore, CatalogUnavailableError, DETAIL_TTL_SECONDS } from './catalog.store';
 
-class MemoryRedis implements CatalogKeyValue {
+class MemoryKv implements CatalogKeyValue {
   readonly values = new Map<string, string>();
+  readonly ttls = new Map<string, number | undefined>();
   failGet = false;
 
   async get(key: string): Promise<string | null> {
@@ -12,51 +14,9 @@ class MemoryRedis implements CatalogKeyValue {
     return this.values.get(key) ?? null;
   }
 
-  async set(key: string, value: string): Promise<void> {
+  async set(key: string, value: string, ttlSeconds?: number): Promise<void> {
     this.values.set(key, value);
-  }
-
-  async rename(key: string, newKey: string): Promise<void> {
-    const value = this.values.get(key);
-    if (value === undefined) {
-      throw new Error('no such key');
-    }
-    this.values.delete(key);
-    this.values.set(newKey, value);
-  }
-
-  async del(keys: readonly string[]): Promise<void> {
-    for (const key of keys) {
-      this.values.delete(key);
-    }
-  }
-
-  async keys(pattern: string): Promise<string[]> {
-    const prefix = pattern.endsWith('*') ? pattern.slice(0, -1) : pattern;
-    return [...this.values.keys()].filter((key) => key.startsWith(prefix));
-  }
-
-  async setIfAbsent(key: string, value: string): Promise<boolean> {
-    if (this.values.has(key)) {
-      return false;
-    }
-    this.values.set(key, value);
-    return true;
-  }
-
-  async refreshIfValue(key: string, value: string): Promise<boolean> {
-    if (this.values.get(key) !== value) {
-      return false;
-    }
-    return true;
-  }
-
-  async deleteIfValue(key: string, value: string): Promise<boolean> {
-    if (this.values.get(key) !== value) {
-      return false;
-    }
-    this.values.delete(key);
-    return true;
+    this.ttls.set(key, ttlSeconds);
   }
 }
 
@@ -74,49 +34,38 @@ const place = {
 };
 
 describe('CatalogStore', () => {
-  it('throws when the list key is missing and does not invent an empty list', async () => {
-    const store = new CatalogStore(new MemoryRedis());
-
+  it('목록 키가 없으면 준비되지 않은 것으로 본다', async () => {
+    const store = new CatalogStore(new MemoryKv());
     await expect(store.places()).rejects.toBeInstanceOf(CatalogUnavailableError);
-    await expect(store.exhibitions()).rejects.toBeInstanceOf(CatalogUnavailableError);
-    await expect(store.hasExhibitions()).resolves.toBe(false);
   });
 
-  it('replaces a list only after the next key is written', async () => {
-    const redis = new MemoryRedis();
-    redis.values.set(PLACES_KEY, JSON.stringify([{ ...place, id: 'old' }]));
-    const store = new CatalogStore(redis);
-
-    await store.replacePlaces([place]);
-
-    expect(redis.values.has(`${PLACES_KEY}:next`)).toBe(false);
-    expect(JSON.parse(redis.values.get(PLACES_KEY) ?? '')).toEqual([place]);
+  it('KV 읽기가 실패해도 메모리에 있던 목록을 준다', async () => {
+    const kv = new MemoryKv();
+    let now = 0;
+    const store = new CatalogStore(kv, () => now);
+    await store.replacePlaces({ places: [place], modified: { '129703': '20261201000000' } });
+    now = 11 * 60 * 1000;
+    kv.failGet = true;
+    await expect(store.places()).resolves.toEqual([place]);
   });
 
-  it('keeps a missing place detail as null and stores one detail without dropping the lists', async () => {
-    const redis = new MemoryRedis();
-    const store = new CatalogStore(redis);
-
-    await expect(store.placeDetail(place.id)).resolves.toBeNull();
-    await store.putPlaceDetail({ ...place, designations: [] });
-
-    expect(redis.values.has(PLACES_KEY)).toBe(false);
-    expect(redis.values.has(EXHIBITIONS_KEY)).toBe(false);
-    await expect(store.placeDetail(place.id)).resolves.toMatchObject({ id: place.id });
-    expect(redis.values.has(placeDetailKey(place.id))).toBe(true);
+  it('상세는 60일 만료로 저장한다', async () => {
+    const kv = new MemoryKv();
+    const store = new CatalogStore(kv);
+    await store.putPlaceDetail({
+      detail: place,
+      savedAt: '2026-12-23T00:00:00.000Z',
+      modifiedtime: '20261201000000',
+      heritageAt: '2026-12-23T00:00:00.000Z',
+    });
+    expect(kv.ttls.get('catalog:place:tour:129703')).toBe(DETAIL_TTL_SECONDS);
+    await expect(store.placeDetail('129703')).resolves.toMatchObject({ id: '129703' });
   });
 
-  it('treats a redis failure and broken json as a missing catalog', async () => {
-    const redis = new MemoryRedis();
-    redis.values.set(EXHIBITIONS_KEY, '{');
-    const store = new CatalogStore(redis);
-
-    await expect(store.exhibitions()).rejects.toBeInstanceOf(CatalogUnavailableError);
-    await expect(store.hasExhibitions()).resolves.toBe(true);
-
-    redis.failGet = true;
-    await expect(store.places()).rejects.toBeInstanceOf(CatalogUnavailableError);
-    await expect(store.hasExhibitions()).rejects.toBeInstanceOf(CatalogUnavailableError);
-    await expect(store.placeDetail(place.id)).rejects.toBeInstanceOf(CatalogUnavailableError);
+  it('예전 배열 목록도 읽는다', async () => {
+    const kv = new MemoryKv();
+    kv.values.set(PLACES_KEY, JSON.stringify([place]));
+    const store = new CatalogStore(kv);
+    await expect(store.places()).resolves.toEqual([place]);
   });
 });
