@@ -62,6 +62,7 @@
     "exhibitionsEyebrow": "Current exhibitions",
     "exhibitionsTitle": "Now on view",
     "exhibitionsLoading": "Loading special exhibitions.",
+    "exhibitionsError": "Could not load special exhibitions.",
     "courseTitle": "Save places and a day takes shape",
     "courseLead": "Save museums and sites for each day you go. The cards below show how a plan looks.",
     "courseCta": "Start a plan",

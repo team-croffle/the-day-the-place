@@ -62,6 +62,7 @@
     "exhibitionsEyebrow": "Current exhibitions",
     "exhibitionsTitle": "진행중인 특별전",
     "exhibitionsLoading": "특별전을 불러오고 있습니다.",
+    "exhibitionsError": "특별전을 불러오지 못했습니다.",
     "courseTitle": "담아 두면 하루 코스가 됩니다",
     "courseLead": "박물관과 유적지를 가는 날마다 담아 저장합니다. 아래는 코스가 어떻게 보이는지 보여 주는 예시입니다.",
     "courseCta": "여행 계획 시작하기",

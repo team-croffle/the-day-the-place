@@ -19,6 +19,7 @@ const { t } = useI18n();
 
 const exhibitions = ref<Exhibition[]>([]);
 const exhibitionsPending = ref(true);
+const exhibitionsError = ref<string | null>(null);
 const slideIndex = ref(0);
 const paused = ref(false);
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -27,8 +28,10 @@ onMounted(async () => {
   window.addEventListener(VIEW_EVENT, onViewChange);
   try {
     exhibitions.value = await apiFetch<Exhibition[]>(`/${API_ROUTES.EXHIBITIONS}`);
-  } catch {
+    exhibitionsError.value = null;
+  } catch (cause) {
     exhibitions.value = [];
+    exhibitionsError.value = cause instanceof Error ? cause.message : String(cause);
   } finally {
     exhibitionsPending.value = false;
   }
@@ -279,6 +282,9 @@ const eras = [
           </li>
         </ul>
       </div>
+      <p v-else-if="exhibitionsError" class="text-sm" role="alert">
+        {{ t('home.exhibitionsError') }}
+      </p>
       <p v-else-if="ongoing.length === 0" class="text-muted text-sm">
         {{ t('exhibitions.empty') }}
       </p>
