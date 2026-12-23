@@ -49,7 +49,7 @@ watch(
       />
       <BrandMark v-else class="absolute inset-0" />
       <span
-        class="bg-ink/80 text-paper absolute top-3 left-3 z-10 rounded-sm px-2 py-0.5 text-[11px]"
+        class="bg-ink/80 text-paper absolute top-3 left-3 z-10 rounded-sm px-2 py-0.5 text-[0.6875rem]"
       >
         {{ t(`exhibitions.status.${exhibition.status}`) }}
       </span>

@@ -242,7 +242,7 @@ const eras = [
               >
                 ‹
               </button>
-              <span class="text-paper/80 text-[15px]"
+              <span class="text-paper/80 text-[0.9375rem]"
                 >{{ slideIndex + 1 }} / {{ slides.length }}</span
               >
               <button
@@ -263,7 +263,9 @@ const eras = [
 
     <section class="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 pt-[72px] pb-20">
       <div class="flex flex-wrap items-end justify-between gap-3">
-        <h2 class="text-[30px] font-semibold tracking-tight">{{ t('home.exhibitionsTitle') }}</h2>
+        <h2 class="text-[1.875rem] font-semibold tracking-tight">
+          {{ t('home.exhibitionsTitle') }}
+        </h2>
         <RouterLink
           to="/exhibitions"
           class="hover:text-ink inline-flex min-h-11 items-center text-base font-semibold underline underline-offset-4"
@@ -301,12 +303,14 @@ const eras = [
       <div class="mx-auto flex max-w-[1200px] flex-col gap-8 px-6 py-20">
         <div class="flex flex-wrap items-end justify-between gap-4">
           <div class="flex max-w-[620px] flex-col gap-2">
-            <h2 class="text-[30px] font-semibold tracking-tight">{{ t('home.courseTitle') }}</h2>
-            <p class="text-muted text-[17px]">{{ t('home.courseLead') }}</p>
+            <h2 class="text-[1.875rem] font-semibold tracking-tight">
+              {{ t('home.courseTitle') }}
+            </h2>
+            <p class="text-muted text-[1.0625rem]">{{ t('home.courseLead') }}</p>
           </div>
           <RouterLink
             to="/plans/new"
-            class="bg-gold text-ink hover:bg-gold-hover inline-flex min-h-[52px] items-center rounded-md px-5 text-[17px] font-semibold"
+            class="bg-gold text-ink hover:bg-gold-hover inline-flex min-h-[52px] items-center rounded-md px-5 text-[1.0625rem] font-semibold"
           >
             {{ t('home.courseCta') }}
           </RouterLink>
@@ -321,7 +325,7 @@ const eras = [
                 <span aria-hidden="true"> · </span>
                 {{ t('home.courseExamplePlace') }}
               </p>
-              <h3 class="mt-1 text-[22px] font-semibold">{{ t('home.courseExampleTitle') }}</h3>
+              <h3 class="mt-1 text-[1.375rem] font-semibold">{{ t('home.courseExampleTitle') }}</h3>
             </div>
             <ol class="flex flex-col gap-3">
               <li
@@ -335,8 +339,10 @@ const eras = [
                 >
                   {{ index + 1 }}
                 </span>
-                <span class="min-w-0 flex-1 text-[17px] font-semibold">{{ t(stop.name) }}</span>
-                <span class="text-muted text-[15px]">{{ stop.time }}</span>
+                <span class="min-w-0 flex-1 text-[1.0625rem] font-semibold">{{
+                  t(stop.name)
+                }}</span>
+                <span class="text-muted text-[0.9375rem]">{{ stop.time }}</span>
               </li>
             </ol>
           </article>
@@ -347,8 +353,8 @@ const eras = [
                 <div class="bg-cream flex items-center gap-4 rounded-lg p-3.5">
                   <div class="stripe-light size-[88px] shrink-0 rounded-md"></div>
                   <div class="min-w-0">
-                    <p class="text-gold text-[11px]">{{ t('home.courseExample') }}</p>
-                    <p class="truncate text-[17px] font-semibold">{{ t(item.title) }}</p>
+                    <p class="text-gold text-[0.6875rem]">{{ t('home.courseExample') }}</p>
+                    <p class="truncate text-[1.0625rem] font-semibold">{{ t(item.title) }}</p>
                     <p class="text-muted text-sm">{{ t(item.meta) }}</p>
                   </div>
                 </div>
@@ -362,7 +368,7 @@ const eras = [
     <section class="bg-ink text-paper mb-20">
       <div class="mx-auto flex max-w-[1200px] flex-col gap-6 px-6 py-20">
         <div class="flex flex-wrap items-end justify-between gap-3">
-          <h2 class="text-[30px] font-semibold tracking-tight">{{ t('home.sitesTitle') }}</h2>
+          <h2 class="text-[1.875rem] font-semibold tracking-tight">{{ t('home.sitesTitle') }}</h2>
           <RouterLink
             to="/sites"
             class="hover:text-paper inline-flex min-h-11 items-center text-base font-semibold underline underline-offset-4"
@@ -374,7 +380,7 @@ const eras = [
           <span
             v-for="(tab, index) in eraTabs"
             :key="tab"
-            class="inline-flex min-h-11 items-center rounded-md border-[1.5px] px-[18px] text-[15px] font-semibold"
+            class="inline-flex min-h-11 items-center rounded-md border-[1.5px] px-[18px] text-[0.9375rem] font-semibold"
             :class="index === 0 ? 'border-gold bg-gold text-ink' : 'border-paper text-paper'"
           >
             {{ t(tab) }}
@@ -390,11 +396,11 @@ const eras = [
     </section>
 
     <section id="eras" class="mx-auto flex max-w-[1200px] scroll-mt-20 flex-col gap-6 px-6 pb-20">
-      <h2 class="text-[30px] font-semibold tracking-tight">{{ t('home.erasTitle') }}</h2>
+      <h2 class="text-[1.875rem] font-semibold tracking-tight">{{ t('home.erasTitle') }}</h2>
       <ul class="grid grid-cols-[repeat(auto-fit,minmax(min(250px,100%),1fr))] gap-5">
         <li v-for="era in eras" :key="era.id" class="overflow-hidden rounded-lg" :class="era.tone">
           <div class="flex min-h-[168px] flex-col justify-between p-6">
-            <p class="text-[15px] font-semibold" :class="era.yearsTone">{{ era.years }}</p>
+            <p class="text-[0.9375rem] font-semibold" :class="era.yearsTone">{{ era.years }}</p>
             <p class="text-2xl font-semibold">{{ t(era.key) }}</p>
           </div>
         </li>

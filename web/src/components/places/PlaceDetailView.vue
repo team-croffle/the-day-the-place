@@ -63,6 +63,7 @@ const relicQuery = ref('');
 const relicsError = ref<string | null>(null);
 const relicsPending = ref(false);
 const relicDetail = ref<RelicDetail | null>(null);
+const relicOpen = ref<RelicSummary | null>(null);
 const relicDetailError = ref<string | null>(null);
 const error = ref<string | null>(null);
 const pending = ref(false);
@@ -172,6 +173,7 @@ async function load(id: string): Promise<void> {
   relicQuery.value = '';
   relicsError.value = null;
   relicDetail.value = null;
+  relicOpen.value = null;
   relicDetailError.value = null;
   tab.value = 'intro';
   openIndex.value = null;
@@ -215,6 +217,7 @@ async function loadRelics(id: string, page = 1): Promise<void> {
   relicsPending.value = true;
   relicsError.value = null;
   relicDetail.value = null;
+  relicOpen.value = null;
   relicDetailError.value = null;
   try {
     const params = new URLSearchParams({ page: String(page) });
@@ -262,10 +265,8 @@ function submitRelicPage(): void {
 }
 
 async function openRelic(relic: RelicSummary): Promise<void> {
-  if (relicDetail.value?.id === relic.id) {
-    relicDetail.value = null;
-    return;
-  }
+  relicOpen.value = relic;
+  relicDetail.value = null;
   relicDetailError.value = null;
   try {
     relicDetail.value = await apiFetch<RelicDetail>(
@@ -275,6 +276,16 @@ async function openRelic(relic: RelicSummary): Promise<void> {
     relicDetail.value = null;
     relicDetailError.value = cause instanceof Error ? cause.message : t('places.relicsError');
   }
+}
+
+function closeRelic(): void {
+  relicOpen.value = null;
+  relicDetail.value = null;
+  relicDetailError.value = null;
+}
+
+function onRelicKeydown(event: KeyboardEvent): void {
+  if (event.key === 'Escape') closeRelic();
 }
 
 function relicImage(id: string): string {
@@ -318,8 +329,17 @@ watch(openSrc, (src) => {
   }
 });
 
+watch(relicOpen, (relic) => {
+  if (relic) {
+    window.addEventListener('keydown', onRelicKeydown);
+  } else {
+    window.removeEventListener('keydown', onRelicKeydown);
+  }
+});
+
 onUnmounted(() => {
   window.removeEventListener('keydown', onPhotoKeydown);
+  window.removeEventListener('keydown', onRelicKeydown);
   if (copiedTimer !== undefined) {
     clearTimeout(copiedTimer);
   }
@@ -565,7 +585,9 @@ watch(
                 :alt="place.name"
                 class="absolute inset-0 h-full w-full object-cover"
               />
-              <div v-else class="stripe-dark absolute inset-0" />
+              <div v-else class="stripe-dark absolute inset-0 flex items-center justify-center">
+                <p class="text-paper/80 text-sm">{{ t('exhibitions.noImage') }}</p>
+              </div>
               <button
                 v-if="gallery.length > 0"
                 type="button"
@@ -900,36 +922,28 @@ watch(
                 {{ t('places.relicsEmpty') }}
               </p>
               <template v-else>
-                <div v-if="relicDetail" class="border-line mt-4 rounded-sm border p-4 text-sm">
-                  <img
-                    v-if="relicDetail.hasImage"
-                    :src="relicImage(relicDetail.id)"
-                    alt=""
-                    class="bg-line mx-auto h-64 w-full object-contain"
-                  />
-                  <p class="mt-3 font-semibold">{{ relicDetail.name }}</p>
-                  <p v-if="relicDetail.era" class="text-muted mt-2">
-                    {{ t('places.relicEra') }} {{ relicDetail.era }}
-                  </p>
-                  <p v-if="relicDetail.material" class="text-muted mt-1">
-                    {{ t('places.relicMaterial') }} {{ relicDetail.material }}
-                  </p>
-                </div>
-                <p v-if="relicDetailError" class="mt-3 text-sm" role="alert">
-                  {{ t('places.relicsError') }}
-                </p>
                 <ul class="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
                   <li v-for="item in relics.items" :key="item.id">
-                    <button type="button" class="w-full text-left" @click="openRelic(item)">
+                    <button
+                      type="button"
+                      class="border-line hover:border-ink w-full rounded-lg border bg-white p-3 text-left shadow-sm"
+                      @click="openRelic(item)"
+                    >
                       <img
                         v-if="item.hasImage"
                         :src="relicImage(item.id)"
                         alt=""
                         loading="lazy"
                         decoding="async"
-                        class="bg-line h-44 w-full object-contain"
+                        class="bg-line h-44 w-full rounded-md object-contain"
                       />
-                      <p class="mt-2 text-sm">{{ item.name }}</p>
+                      <div
+                        v-else
+                        class="stripe-light text-muted flex h-44 items-center justify-center rounded-md text-xs"
+                      >
+                        {{ t('exhibitions.noImage') }}
+                      </div>
+                      <p class="mt-2 text-sm font-medium">{{ item.name }}</p>
                     </button>
                   </li>
                 </ul>
@@ -1018,6 +1032,49 @@ watch(
               </ul>
             </section>
           </aside>
+        </div>
+      </div>
+
+      <div
+        v-if="relicOpen"
+        class="bg-ink/80 fixed inset-0 z-50 flex items-center justify-center p-4"
+        @click.self="closeRelic"
+      >
+        <div class="relative max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-lg bg-white p-5">
+          <button
+            type="button"
+            class="text-muted hover:text-ink absolute top-3 right-4 text-sm"
+            @click="closeRelic"
+          >
+            {{ t('places.closePhoto') }}
+          </button>
+          <img
+            v-if="relicDetail?.hasImage"
+            :src="relicImage(relicDetail.id)"
+            alt=""
+            class="bg-line mx-auto mt-6 h-64 w-full object-contain"
+          />
+          <div
+            v-else-if="relicDetail && !relicDetail.hasImage"
+            class="stripe-light text-muted mt-6 flex h-40 items-center justify-center text-sm"
+          >
+            {{ t('exhibitions.noImage') }}
+          </div>
+          <p v-if="relicDetailError" class="mt-6 text-sm" role="alert">
+            {{ t('places.relicsError') }}
+          </p>
+          <p v-else-if="!relicDetail" class="text-muted mt-6 text-sm">
+            {{ t('places.relicsLoading') }}
+          </p>
+          <template v-else>
+            <p class="mt-4 font-semibold">{{ relicDetail.name }}</p>
+            <p v-if="relicDetail.era" class="text-muted mt-2 text-sm">
+              {{ t('places.relicEra') }} {{ relicDetail.era }}
+            </p>
+            <p v-if="relicDetail.material" class="text-muted mt-1 text-sm">
+              {{ t('places.relicMaterial') }} {{ relicDetail.material }}
+            </p>
+          </template>
         </div>
       </div>
 

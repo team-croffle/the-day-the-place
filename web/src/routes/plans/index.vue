@@ -129,7 +129,12 @@ watch(
             </p>
             <h2 class="mt-2 text-lg font-semibold">{{ plan.title }}</h2>
             <p class="text-muted mt-2 text-sm">
-              {{ plan.authorName }} · {{ t('plans.stopCount', { count: plan.stopCount }) }}
+              {{ plan.authorName }} ·
+              {{
+                plan.firstStopName && plan.stopCount > 1
+                  ? t('plans.stopMore', { name: plan.firstStopName, count: plan.stopCount - 1 })
+                  : plan.firstStopName || t('plans.stopCount', { count: plan.stopCount })
+              }}
             </p>
           </RouterLink>
         </li>

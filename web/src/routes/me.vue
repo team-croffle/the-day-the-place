@@ -193,7 +193,7 @@ async function logout(): Promise<void> {
             >
               {{ t(item.label) }}
               <span
-                class="ml-1.5 inline-block min-w-4 px-1 text-center text-[10px] leading-4"
+                class="ml-1.5 inline-block min-w-4 px-1 text-center text-[0.625rem] leading-4"
                 :class="tab === item.id ? 'bg-ink text-paper' : 'text-muted bg-[#ece7df]'"
               >
                 {{ item.count }}
@@ -208,7 +208,14 @@ async function logout(): Promise<void> {
                   <p class="font-medium">{{ plan.title }}</p>
                   <p class="text-muted mt-1 text-sm">
                     {{ plan.startsOn }} – {{ plan.endsOn }} ·
-                    {{ t('plans.stopCount', { count: plan.stopCount }) }}
+                    {{
+                      plan.firstStopName && plan.stopCount > 1
+                        ? t('plans.stopMore', {
+                            name: plan.firstStopName,
+                            count: plan.stopCount - 1,
+                          })
+                        : plan.firstStopName || t('plans.stopCount', { count: plan.stopCount })
+                    }}
                   </p>
                 </RouterLink>
               </li>
@@ -323,7 +330,7 @@ async function logout(): Promise<void> {
 
 .me-rank {
   color: #d7b56d;
-  font-size: 11px;
+  font-size: 0.6875rem;
   letter-spacing: 0.04em;
 }
 
@@ -332,7 +339,7 @@ async function logout(): Promise<void> {
   border: 1px solid rgba(255, 255, 255, 0.35);
   border-radius: 0.375rem;
   padding: 0.4rem 0.8rem;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .me-logout:hover {

@@ -132,7 +132,7 @@ onBeforeUnmount(() => {
     <div class="border-line shrink-0 space-y-3 border-b px-4 py-4">
       <div class="flex items-start justify-between gap-2">
         <div class="min-w-0">
-          <p class="text-muted text-[11px] tracking-wide">{{ t('map.exploreEyebrow') }}</p>
+          <p class="text-muted text-[0.6875rem] tracking-wide">{{ t('map.exploreEyebrow') }}</p>
           <h1 class="text-xl font-semibold tracking-tight">{{ t('map.exploreTitle') }}</h1>
         </div>
         <button
@@ -176,7 +176,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div>
-        <p class="text-muted mb-1.5 text-[11px]">{{ t('map.regionLabel') }}</p>
+        <p class="text-muted mb-1.5 text-[0.6875rem]">{{ t('map.regionLabel') }}</p>
         <div class="flex flex-wrap gap-1">
           <button
             v-for="chip in MAP_REGION_CHIPS"
@@ -239,26 +239,31 @@ onBeforeUnmount(() => {
           }}
         </p>
         <ul class="mt-2 max-h-52 space-y-2 overflow-y-auto">
-          <li v-for="item in relics.items" :key="item.id" class="flex items-start gap-2">
-            <img
-              v-if="item.hasImage"
-              :src="relicImage(item.id)"
-              alt=""
-              loading="lazy"
-              decoding="async"
-              class="bg-line h-12 w-12 shrink-0 object-contain"
-            />
-            <span class="min-w-0">
-              <span class="block truncate text-sm">{{ item.name }}</span>
-              <RouterLink
-                v-if="museumPath(item.museumName)"
-                :to="museumPath(item.museumName)!"
-                class="text-gold block truncate text-xs"
+          <li v-for="item in relics.items" :key="item.id">
+            <component
+              :is="museumPath(item.museumName) ? RouterLink : 'div'"
+              :to="museumPath(item.museumName) ?? undefined"
+              class="border-line hover:border-ink flex items-start gap-2 rounded-lg border bg-white p-2"
+            >
+              <img
+                v-if="item.hasImage"
+                :src="relicImage(item.id)"
+                alt=""
+                loading="lazy"
+                decoding="async"
+                class="bg-line h-12 w-12 shrink-0 rounded-md object-contain"
+              />
+              <span
+                v-else
+                class="stripe-light text-muted flex h-12 w-12 shrink-0 items-center justify-center rounded-md text-[0.625rem]"
               >
-                {{ item.museumName }}
-              </RouterLink>
-              <span v-else class="text-muted block truncate text-xs">{{ item.museumName }}</span>
-            </span>
+                {{ t('exhibitions.noImage') }}
+              </span>
+              <span class="min-w-0">
+                <span class="block truncate text-sm font-medium">{{ item.name }}</span>
+                <span class="text-gold block truncate text-xs">{{ item.museumName }}</span>
+              </span>
+            </component>
           </li>
         </ul>
         <div v-if="relics.totalPages > 1" class="mt-2 flex items-center justify-between text-xs">
@@ -314,7 +319,7 @@ onBeforeUnmount(() => {
               />
             </span>
             <span class="min-w-0 flex-1">
-              <span class="text-gold block text-[11px]">
+              <span class="text-gold block text-[0.6875rem]">
                 {{ kindLabel(place.kind) }}
                 <span v-if="place.category !== kindLabel(place.kind)">
                   · {{ place.category }}

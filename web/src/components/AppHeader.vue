@@ -80,7 +80,7 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
           <span class="block truncate text-lg font-semibold tracking-tight">{{
             t('app.title')
           }}</span>
-          <span class="text-gold hidden text-[10px] tracking-widest uppercase sm:block">{{
+          <span class="text-gold hidden text-[0.625rem] tracking-widest uppercase sm:block">{{
             t('app.tagline')
           }}</span>
         </span>
@@ -148,7 +148,7 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
         <template v-else-if="!session.isPending">
           <RouterLink
             to="/login"
-            class="text-paper hover:text-gold inline-flex min-h-11 items-center gap-1.5 px-3 text-[15px]"
+            class="text-paper hover:text-gold inline-flex min-h-11 items-center gap-1.5 px-3 text-[0.9375rem]"
             :aria-label="t('nav.login')"
           >
             <AppIcon class="sm:hidden" name="login" />
@@ -156,7 +156,7 @@ function navIcon(to: string): 'map' | 'museum' | 'site' | 'exhibition' | 'plan' 
           </RouterLink>
           <RouterLink
             to="/signup"
-            class="bg-gold text-ink hover:bg-gold-hover inline-flex min-h-11 items-center gap-1.5 rounded-md px-3.5 text-[15px] font-semibold"
+            class="bg-gold text-ink hover:bg-gold-hover inline-flex min-h-11 items-center gap-1.5 rounded-md px-3.5 text-[0.9375rem] font-semibold"
             :aria-label="t('nav.signup')"
           >
             <AppIcon class="sm:hidden" name="signup" />

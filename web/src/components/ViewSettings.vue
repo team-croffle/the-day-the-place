@@ -78,7 +78,7 @@ onUnmounted(() => window.removeEventListener(OPEN_VIEW_EVENT, openFromPage));
   <div class="relative">
     <button
       type="button"
-      class="border-paper/35 text-paper hover:border-gold inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3.5 text-[15px]"
+      class="border-paper/35 text-paper hover:border-gold inline-flex min-h-11 items-center gap-1.5 rounded-md border px-3.5 text-[0.9375rem]"
       :aria-expanded="open"
       :aria-label="t('nav.viewSettings')"
       @click="toggle"

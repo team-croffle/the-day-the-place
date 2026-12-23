@@ -75,7 +75,7 @@ async function checkIn(): Promise<void> {
   >
     <div class="flex items-start gap-3">
       <div class="min-w-0 flex-1">
-        <p class="text-gold text-[11px]">{{ t('map.arrivalNear') }}</p>
+        <p class="text-gold text-[0.6875rem]">{{ t('map.arrivalNear') }}</p>
         <p class="mt-0.5 truncate text-sm font-semibold">{{ place.name }}</p>
       </div>
       <button

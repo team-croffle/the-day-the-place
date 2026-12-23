@@ -30,7 +30,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
   view: [box: PlanMapBox];
-  pick: [place: PlaceSummary];
+  select: [place: { source: string; id: string }];
   failed: [];
 }>();
 
@@ -349,10 +349,10 @@ watch(
 );
 
 function onClick(event?: KakaoMouseEvent): void {
-  if (!props.pickable || !event || !map) return;
+  if (!event || !map) return;
   const point = map.getProjection().containerPointFromCoords(event.latLng);
   const pin = nearestPin(point.x, point.y);
-  if (pin?.pick) emit('pick', pin.pick);
+  if (pin) emit('select', { source: pin.source, id: pin.id });
 }
 
 function onMouseMove(event?: KakaoMouseEvent): void {
@@ -366,7 +366,7 @@ function onMouseMove(event?: KakaoMouseEvent): void {
   const point = map.getProjection().containerPointFromCoords(event.latLng);
   const pin = nearestPin(point.x, point.y);
   hoverKey = pin?.key ?? null;
-  map.getNode().style.cursor = pin?.pick ? 'pointer' : '';
+  map.getNode().style.cursor = pin ? 'pointer' : '';
   syncHover();
 }
 

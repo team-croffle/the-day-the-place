@@ -23,7 +23,7 @@ import {
   NotFoundException,
   ServiceUnavailableException,
 } from '@nestjs/common';
-import { and, count as sqlCount, desc, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, notInArray } from 'drizzle-orm';
 
 import { CatalogStore, CatalogUnavailableError } from '../catalog/catalog.store';
 import { DRIZZLE } from '../database/database.constants';
@@ -240,18 +240,27 @@ export class PlansService {
   private async cards(rows: { plan: PlanRow; authorName: string }[]): Promise<PlanCard[]> {
     if (rows.length === 0) return [];
     const ids = rows.map((row) => row.plan.id);
-    const counts = await this.db
-      .select({ planId: planStops.planId, total: sqlCount() })
+    const stops = await this.db
+      .select({
+        planId: planStops.planId,
+        name: planStops.name,
+      })
       .from(planStops)
       .where(inArray(planStops.planId, ids))
-      .groupBy(planStops.planId);
-    const byId = new Map(counts.map((row) => [row.planId, Number(row.total)]));
+      .orderBy(asc(planStops.onDate), asc(planStops.position));
+    const counts = new Map<string, number>();
+    const firstNames = new Map<string, string>();
+    for (const stop of stops) {
+      counts.set(stop.planId, (counts.get(stop.planId) ?? 0) + 1);
+      if (!firstNames.has(stop.planId)) firstNames.set(stop.planId, stop.name);
+    }
     return rows.map((row) => ({
       id: row.plan.id,
       title: row.plan.title,
       startsOn: row.plan.startsOn,
       endsOn: row.plan.endsOn,
-      stopCount: byId.get(row.plan.id) ?? 0,
+      stopCount: counts.get(row.plan.id) ?? 0,
+      firstStopName: firstNames.get(row.plan.id) ?? null,
       authorName: row.authorName,
       visibility: row.plan.visibility,
     }));
