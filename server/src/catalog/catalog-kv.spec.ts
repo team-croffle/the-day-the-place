@@ -9,9 +9,23 @@ describe('requireCatalogKv', () => {
     expect(
       requireCatalogKv({
         accountId: ' acc ',
-        namespaceId: 'ns',
+        namespaceId: ' 0123456789abcdef0123456789abcdef ',
         apiToken: 'token',
       }),
-    ).toEqual({ accountId: 'acc', namespaceId: 'ns', apiToken: 'token' });
+    ).toEqual({
+      accountId: 'acc',
+      namespaceId: '0123456789abcdef0123456789abcdef',
+      apiToken: 'token',
+    });
+  });
+
+  it('네임스페이스 제목은 받지 않는다', () => {
+    expect(() =>
+      requireCatalogKv({
+        accountId: 'acc',
+        namespaceId: 'dayplace-catalog',
+        apiToken: 'token',
+      }),
+    ).toThrow('CLOUDFLARE_KV_NAMESPACE_ID must be 32 hex characters');
   });
 });
