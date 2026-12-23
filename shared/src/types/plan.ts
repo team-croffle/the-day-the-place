@@ -3,6 +3,9 @@ import type { PlaceKind, PlaceSource } from './place';
 export const PLAN_VISIBILITIES = ['private', 'link', 'public'] as const;
 export type PlanVisibility = (typeof PLAN_VISIBILITIES)[number];
 
+export const PLAN_TRANSPORTS = ['car', 'transit', 'walk'] as const;
+export type PlanTransport = (typeof PLAN_TRANSPORTS)[number];
+
 /** 계획에 담긴 장소. 본문 표는 없고, 담을 때 카탈로그에서 복사한 값만 있다. */
 export interface PlanStop {
   source: PlaceSource;
@@ -25,6 +28,7 @@ export interface PlanDetail {
   startsOn: string;
   endsOn: string;
   visibility: PlanVisibility;
+  transport: PlanTransport;
   /** 만든 사람에게만 준다. 링크 공개는 이 토큰 주소로 연다. */
   shareToken: string | null;
   authorName: string;
@@ -49,6 +53,7 @@ export interface SavePlanPayload {
   startsOn: string;
   endsOn: string;
   visibility: PlanVisibility;
+  transport: PlanTransport;
 }
 
 export interface SavePlanStopPayload {

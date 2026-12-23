@@ -1,4 +1,4 @@
-import { PLAN_VISIBILITIES } from '@nest-vue/shared';
+import { PLAN_TRANSPORTS, PLAN_VISIBILITIES } from '@nest-vue/shared';
 import {
   date,
   doublePrecision,
@@ -16,6 +16,7 @@ import { placeKindEnum, placeSourceEnum } from './favorites';
 import { users } from './users';
 
 export const planVisibilityEnum = pgEnum('plan_visibility', PLAN_VISIBILITIES);
+export const planTransportEnum = pgEnum('plan_transport', PLAN_TRANSPORTS);
 
 /** 회원의 여행 계획. 장소 본문 표는 두지 않는다. */
 export const plans = pgTable(
@@ -29,6 +30,7 @@ export const plans = pgTable(
     startsOn: date({ mode: 'string' }).notNull(),
     endsOn: date({ mode: 'string' }).notNull(),
     visibility: planVisibilityEnum().notNull().default('private'),
+    transport: planTransportEnum().notNull().default('car'),
     shareToken: text().notNull(),
     createdAt: timestamp({ withTimezone: true, mode: 'date' }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true, mode: 'date' })

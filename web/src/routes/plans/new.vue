@@ -50,6 +50,7 @@ async function create(): Promise<void> {
         startsOn: startsOn.value,
         endsOn: endsOn.value,
         visibility: 'private',
+        transport: 'car',
       }),
     });
     await router.replace(`/plans/${plan.id}`);

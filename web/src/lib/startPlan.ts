@@ -20,6 +20,7 @@ export async function startPlanAtPlace(place: PlaceSummary): Promise<string> {
       startsOn: date,
       endsOn: date,
       visibility: 'private',
+      transport: 'car',
     }),
   });
   await apiFetch<PlanDetail>(`/${API_ROUTES.PLANS}/${plan.id}/stops`, {
